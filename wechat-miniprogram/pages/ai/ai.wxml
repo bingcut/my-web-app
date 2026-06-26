@@ -1,0 +1,76 @@
+<view class="container">
+  <view class="ai-header">
+    <view class="ai-profile">
+      <view class="ai-avatar">
+        <text class="avatar-icon">🦈</text>
+      </view>
+      <view class="ai-info">
+        <text class="ai-name">深蓝搜救助手</text>
+        <text class="ai-powered">Powered by DeepSeek</text>
+      </view>
+    </view>
+    <view class="ai-status">
+      <view class="status-dot" wx:if="{{ aiOnline }}"></view>
+      <view class="status-dot offline" wx:else></view>
+      <text>{{ aiOnline ? '在线' : '离线' }}</text>
+    </view>
+  </view>
+
+  <scroll-view 
+    class="message-list" 
+    scroll-y 
+    scroll-into-view="{{ scrollToId }}"
+    scroll-with-animation
+  >
+    <view 
+      wx:for="{{ messages }}" 
+      wx:key="index"
+      id="msg-{{ index }}"
+      class="message-item {{ item.type === 'user' ? 'user-message' : 'ai-message' }}"
+    >
+      <view class="message-avatar">
+        <text>{{ item.type === 'user' ? '👤' : '🦈' }}</text>
+      </view>
+      <view class="message-content">
+        <text>{{ item.content }}</text>
+        <view wx:if="{{ item.type === 'ai' && item.loading }}" class="loading-dots">
+          <view class="dot"></view>
+          <view class="dot"></view>
+          <view class="dot"></view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="input-area">
+    <input 
+      class="input-field" 
+      placeholder="输入您的问题，深蓝助手为您解答..." 
+      value="{{ inputText }}"
+      bindinput="onInput"
+      bindconfirm="sendMessage"
+    />
+    <button class="send-btn" bindtap="sendMessage" disabled="{{ !inputText.trim() || isLoading }}">
+      <text>发送</text>
+    </button>
+  </view>
+
+  <view class="nav-bar">
+    <view class="nav-item" bindtap="goToIndex">
+      <text class="nav-emoji">🏠</text>
+      <text class="nav-label">首页</text>
+    </view>
+    <view class="nav-item" bindtap="goToMap">
+      <text class="nav-emoji">🗺️</text>
+      <text class="nav-label">海图</text>
+    </view>
+    <view class="nav-item active" bindtap="goToAI">
+      <text class="nav-emoji">🤖</text>
+      <text class="nav-label">AI助手</text>
+    </view>
+    <view class="nav-item" bindtap="goToHistory">
+      <text class="nav-emoji">📋</text>
+      <text class="nav-label">历史</text>
+    </view>
+  </view>
+</view>

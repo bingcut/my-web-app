@@ -1,0 +1,270 @@
+.container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0a1628;
+}
+
+.map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 30rpx;
+  background: linear-gradient(180deg, #1e3c72 0%, #0a1628 100%);
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-title {
+  font-size: 34rpx;
+  font-weight: bold;
+  color: #00d4ff;
+}
+
+.header-subtitle {
+  font-size: 24rpx;
+  color: #8ba3c7;
+  margin-top: 5rpx;
+}
+
+.header-actions {
+  display: flex;
+  gap: 15rpx;
+}
+
+.basemap-toggle {
+  background: rgba(0, 212, 255, 0.15);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 20rpx;
+  padding: 12rpx 20rpx;
+  font-size: 24rpx;
+  color: #00d4ff;
+}
+
+.map-container {
+  flex: 1;
+  position: relative;
+}
+
+.map-overlay {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 12rpx;
+  padding: 15rpx 20rpx;
+}
+
+.legend-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.legend-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+}
+
+.legend-dot.green {
+  background: #00ff88;
+}
+
+.legend-dot.red {
+  background: #ff6b6b;
+}
+
+.legend-item text {
+  font-size: 22rpx;
+  color: #fff;
+}
+
+.input-panel {
+  position: fixed;
+  bottom: 140rpx;
+  left: 30rpx;
+  right: 30rpx;
+  background: rgba(30, 60, 114, 0.95);
+  border-radius: 20rpx;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  padding: 30rpx;
+  z-index: 100;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30rpx;
+}
+
+.panel-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #00d4ff;
+}
+
+.panel-close {
+  font-size: 48rpx;
+  color: #8ba3c7;
+  line-height: 1;
+}
+
+.form-group {
+  margin-bottom: 25rpx;
+}
+
+.form-label {
+  font-size: 26rpx;
+  color: #8ba3c7;
+  margin-bottom: 10rpx;
+  display: block;
+}
+
+.form-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.form-actions {
+  margin-top: 30rpx;
+}
+
+.btn-predict {
+  width: 100%;
+  background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+  color: #0a1628;
+  border: none;
+  border-radius: 50rpx;
+  padding: 24rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+}
+
+.bottom-actions {
+  display: flex;
+  background: rgba(30, 60, 114, 0.95);
+  padding: 20rpx 30rpx;
+  gap: 20rpx;
+}
+
+.action-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 15rpx;
+}
+
+.action-icon {
+  font-size: 40rpx;
+}
+
+.action-text {
+  font-size: 22rpx;
+  color: #8ba3c7;
+}
+
+.result-panel {
+  position: fixed;
+  top: 200rpx;
+  left: 30rpx;
+  right: 30rpx;
+  background: rgba(30, 60, 114, 0.95);
+  border-radius: 20rpx;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  padding: 30rpx;
+  z-index: 100;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25rpx;
+}
+
+.result-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #00d4ff;
+}
+
+.result-close {
+  font-size: 48rpx;
+  color: #8ba3c7;
+  line-height: 1;
+}
+
+.result-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.result-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.result-label {
+  font-size: 26rpx;
+  color: #8ba3c7;
+}
+
+.result-value {
+  font-size: 26rpx;
+  color: #fff;
+  font-weight: 500;
+}
+
+.nav-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: rgba(30, 60, 114, 0.95);
+  padding: 15rpx 0;
+  padding-bottom: calc(15rpx + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(0, 212, 255, 0.2);
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  color: #8ba3c7;
+}
+
+.nav-item.active {
+  color: #00d4ff;
+}
+
+.nav-icon {
+  font-size: 36rpx;
+}
+
+.nav-text {
+  font-size: 22rpx;
+}

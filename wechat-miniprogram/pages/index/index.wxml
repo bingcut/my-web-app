@@ -1,0 +1,164 @@
+<view class="container">
+  <view class="hero-bg">
+    <view class="waves">
+      <view class="wave wave1"></view>
+      <view class="wave wave2"></view>
+      <view class="wave wave3"></view>
+    </view>
+    <view class="palm-tree palm1">🌴</view>
+    <view class="palm-tree palm2">🌴</view>
+    <view class="island">🏝️</view>
+  </view>
+
+  <view class="header">
+    <view class="logo-section">
+      <view class="logo-icon-wrapper">
+        <text class="logo-icon">🚢</text>
+      </view>
+      <view class="logo-text">
+        <text class="app-title">海上搜救</text>
+        <text class="app-subtitle">海南岛漂移预测系统</text>
+      </view>
+    </view>
+    <view class="status-indicator">
+      <view class="status-dot"></view>
+      <text>系统在线</text>
+    </view>
+  </view>
+
+  <view class="main-content">
+    <view class="section-title">
+      <text class="title-icon">📍</text>
+      <text>预测范围</text>
+    </view>
+    
+    <view class="range-card">
+      <view class="range-map">
+        <view class="hainan-island">
+          <text class="island-icon">🏝️</text>
+          <text class="island-name">海南岛</text>
+        </view>
+        <view class="range-circle"></view>
+      </view>
+      <view class="range-info">
+        <view class="info-row">
+          <text class="info-label">覆盖范围</text>
+          <text class="info-value">30海里</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">经度范围</text>
+          <text class="info-value">108.3°E - 111.7°E</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">纬度范围</text>
+          <text class="info-value">17.5°N - 20.5°N</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-title">
+      <text class="title-icon">🌊</text>
+      <text>海洋环境</text>
+    </view>
+
+    <view class="env-cards">
+      <view class="env-card">
+        <view class="env-icon wind">💨</view>
+        <view class="env-content">
+          <text class="env-label">风速</text>
+          <text class="env-value">{{ windSpeed }} m/s</text>
+        </view>
+      </view>
+      <view class="env-card">
+        <view class="env-icon current">🌊</view>
+        <view class="env-content">
+          <text class="env-label">海流</text>
+          <text class="env-value">{{ currentSpeed }} kn</text>
+        </view>
+      </view>
+      <view class="env-card">
+        <view class="env-icon temp">🌡️</view>
+        <view class="env-content">
+          <text class="env-label">水温</text>
+          <text class="env-value">{{ waterTemp }} °C</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-title">
+      <text class="title-icon">⚡</text>
+      <text>快速功能</text>
+    </view>
+
+    <view class="action-grid">
+      <view class="action-item" bindtap="goToMap">
+        <view class="action-icon-wrapper map-icon">
+          <text class="action-emoji">🗺️</text>
+        </view>
+        <text class="action-label">实时海图</text>
+      </view>
+      <view class="action-item" bindtap="goToPredict">
+        <view class="action-icon-wrapper predict-icon">
+          <text class="action-emoji">📍</text>
+        </view>
+        <text class="action-label">漂移预测</text>
+      </view>
+      <view class="action-item" bindtap="goToAI">
+        <view class="action-icon-wrapper ai-icon">
+          <text class="action-emoji">🤖</text>
+        </view>
+        <text class="action-label">AI助手</text>
+      </view>
+      <view class="action-item" bindtap="goToHistory">
+        <view class="action-icon-wrapper history-icon">
+          <text class="action-emoji">📋</text>
+        </view>
+        <text class="action-label">历史记录</text>
+      </view>
+    </view>
+
+    <view class="feature-card">
+      <view class="feature-header">
+        <text class="feature-icon">🔍</text>
+        <text class="feature-title">系统特色</text>
+      </view>
+      <view class="feature-list">
+        <view class="feature-item">
+          <text class="feature-check">✓</text>
+          <text>基于真实海洋环境数据</text>
+        </view>
+        <view class="feature-item">
+          <text class="feature-check">✓</text>
+          <text>考虑南海季风影响</text>
+        </view>
+        <view class="feature-item">
+          <text class="feature-check">✓</text>
+          <text>预测位置强制约束海上</text>
+        </view>
+        <view class="feature-item">
+          <text class="feature-check">✓</text>
+          <text>DeepSeek AI智能问答</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="nav-bar">
+    <view class="nav-item active" bindtap="goToIndex">
+      <text class="nav-emoji">🏠</text>
+      <text class="nav-label">首页</text>
+    </view>
+    <view class="nav-item" bindtap="goToMap">
+      <text class="nav-emoji">🗺️</text>
+      <text class="nav-label">海图</text>
+    </view>
+    <view class="nav-item" bindtap="goToAI">
+      <text class="nav-emoji">🤖</text>
+      <text class="nav-label">AI助手</text>
+    </view>
+    <view class="nav-item" bindtap="goToHistory">
+      <text class="nav-emoji">📋</text>
+      <text class="nav-label">历史</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,4079 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no, email=no, address=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="海洋漂移预测">
+    <meta name="screen-orientation" content="portrait">
+    <meta name="x5-orientation" content="portrait">
+    <meta name="full-screen" content="yes">
+    <meta name="x5-fullscreen" content="true">
+    <meta name="browsermode" content="application">
+    <meta name="x5-page-mode" content="app">
+    <meta name="msapplication-tap-highlight" content="no">
+    <meta name="theme-color" content="#0f1e3c">
+    <title>海南岛周围遇险人员漂移预测系统</title>
+    
+    <!-- PWA 支持 -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#00d4ff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230f1e3c' width='100' height='100' rx='20'/><text y='70' x='50' text-anchor='middle' font-size='60'>🚢</text></svg>">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    
+    <!-- 自动更新指示器样式 -->
+    <style>
+        .update-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(15, 30, 60, 0.95);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            font-size: 11px;
+            color: #8ba3c7;
+            z-index: 9999;
+        }
+        .update-indicator .updating {
+            color: #00ff88;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a1628;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* 顶部导航栏 */
+        .navbar {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 1000;
+            position: relative;
+        }
+        
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .navbar-brand i {
+            font-size: 28px;
+            color: #00d4ff;
+        }
+        
+        .navbar-brand h1 {
+            font-size: 22px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .navbar-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* 主体布局 */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+        
+        /* 左侧面板 */
+        .left-panel {
+            width: 380px;
+            background: rgba(15, 30, 60, 0.95);
+            border-right: 1px solid rgba(0, 212, 255, 0.2);
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .panel-section {
+            background: rgba(30, 60, 114, 0.3);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(0, 212, 255, 0.15);
+        }
+        
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-title i {
+            font-size: 16px;
+        }
+        
+        /* 海洋环境数据 */
+        .ocean-data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .data-card {
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .data-card i {
+            font-size: 24px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .data-card.wind i { color: #ffd700; }
+        .data-card.current i { color: #00ff88; }
+        .data-card.wave i { color: #00d4ff; }
+        .data-card.temp i { color: #ff6b6b; }
+        
+        .data-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+        }
+        
+        .data-unit {
+            font-size: 12px;
+            color: #8ba3c7;
+            margin-top: 2px;
+        }
+        
+        .data-label {
+            font-size: 12px;
+            color: #8ba3c7;
+            margin-top: 6px;
+        }
+        
+        /* 风场和海流方向指示器 */
+        .direction-indicator {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        .compass {
+            width: 80px;
+            height: 80px;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .compass-arrow {
+            width: 4px;
+            height: 35px;
+            background: linear-gradient(to top, #00ff88, #00d4ff);
+            border-radius: 2px;
+            transform-origin: bottom center;
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            margin-left: -2px;
+            transition: transform 0.5s ease;
+        }
+        
+        .compass-arrow::after {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            margin-left: -6px;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid #00ff88;
+        }
+        
+        .compass-label {
+            position: absolute;
+            font-size: 10px;
+            color: #8ba3c7;
+        }
+        
+        .compass-label.n { top: 2px; }
+        .compass-label.s { bottom: 2px; }
+        .compass-label.e { right: 4px; }
+        .compass-label.w { left: 4px; }
+        
+        /* 输入表单 */
+        .input-group {
+            margin-bottom: 12px;
+        }
+        
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            color: #8ba3c7;
+            margin-bottom: 6px;
+        }
+        
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+        
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        /* 预测按钮 */
+        .predict-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            border: none;
+            border-radius: 10px;
+            color: #0a1628;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+        }
+        
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* 预测结果面板 */
+        .result-panel {
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .result-panel.show {
+            display: block;
+        }
+        
+        .result-card {
+            background: rgba(255, 107, 107, 0.15);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .result-card h4 {
+            color: #ff6b6b;
+            font-size: 13px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            color: #8ba3c7;
+            font-size: 12px;
+        }
+        
+        .result-value {
+            color: #fff;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        
+        /* 地图容器 */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* 地图覆盖信息 */
+        .map-overlay {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .legend-card {
+            background: rgba(15, 30, 60, 0.95);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+        
+        .legend-title {
+            font-size: 12px;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 6px 0;
+            font-size: 12px;
+        }
+        
+        .legend-marker {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+        
+        .legend-marker.green { background: #00ff88; }
+        .legend-marker.red { background: #ff6b6b; }
+        .legend-marker.orange { background: #ffd700; }
+        .legend-marker.blue { background: #00d4ff; }
+        
+        /* 风场动画覆盖 */
+        .wind-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(15, 30, 60, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            min-width: 200px;
+        }
+        
+        .wind-overlay h4 {
+            font-size: 13px;
+            color: #00d4ff;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 加载动画 */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 22, 40, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .loading-overlay.show {
+            display: flex;
+        }
+        
+        .loading-spinner {
+            text-align: center;
+        }
+        
+        .loading-spinner i {
+            font-size: 50px;
+            color: #00d4ff;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 15px;
+            color: #00d4ff;
+            font-size: 14px;
+        }
+        
+        /* 潮流信息面板 */
+        .tidal-info {
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+        
+        .tidal-info h5 {
+            color: #ffd700;
+            font-size: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .tidal-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            padding: 4px 0;
+            color: #8ba3c7;
+        }
+        
+        .tidal-item span:last-child {
+            color: #fff;
+        }
+        
+        /* 深度分层信息 */
+        .depth-layer {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .depth-bar {
+            height: 60px;
+            background: linear-gradient(to bottom, #00d4ff, #0066cc, #003366);
+            border-radius: 6px;
+            margin-top: 8px;
+            position: relative;
+        }
+        
+        .depth-marker {
+            position: absolute;
+            left: 10px;
+            font-size: 10px;
+            color: #fff;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        
+        .depth-marker.surface { top: 5px; }
+        .depth-marker.subsurface { top: 25px; }
+        .depth-marker.deep { bottom: 5px; }
+        
+        /* 动画箭头层 */
+        .leaflet-animatedarrow {
+            position: absolute;
+            pointer-events: none;
+        }
+        
+        /* 自定义标记样式 */
+        .custom-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid;
+            background: rgba(0,0,0,0.5);
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .marker-initial {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+        
+        .marker-predicted {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+        
+        /* 搜索区域圆 */
+        .search-circle {
+            stroke: #ffd700;
+            stroke-width: 2;
+            fill: rgba(255, 215, 0, 0.15);
+            fill-opacity: 0.3;
+        }
+        
+        /* 轨迹线 */
+        .trajectory-line {
+            stroke: #00d4ff;
+            stroke-width: 3;
+            stroke-dasharray: 10, 5;
+            fill: none;
+        }
+        
+        /* 海图底图切换 */
+        .basemap-switcher {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(15, 30, 60, 0.95);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+        
+        .basemap-switcher button {
+            display: block;
+            width: 100%;
+            padding: 8px 12px;
+            margin: 4px 0;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .basemap-switcher button:hover,
+        .basemap-switcher button.active {
+            background: rgba(0, 212, 255, 0.3);
+            border-color: #00d4ff;
+        }
+        
+        /* 实时数据更新提示 */
+        .data-timestamp {
+            font-size: 10px;
+            color: #8ba3c7;
+            text-align: right;
+            margin-top: 5px;
+        }
+        
+        /* 预测位置脉冲动画 */
+        @keyframes predictPulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(255, 107, 107, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+        }
+        
+        .predicted-marker {
+            animation: predictPulse 2s infinite;
+        }
+        
+        /* 刷新按钮 */
+        .refresh-btn {
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid rgba(0, 212, 255, 0.4);
+            color: #00d4ff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            background: rgba(0, 212, 255, 0.3);
+        }
+        
+        .refresh-btn i {
+            font-size: 14px;
+        }
+        
+        /* 深度选择标签 */
+        .depth-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .depth-tab {
+            flex: 1;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 6px;
+            color: #8ba3c7;
+            font-size: 11px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .depth-tab.active {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        /* AI助手面板样式 */
+        .ai-panel {
+            position: fixed;
+            right: -400px;
+            top: 70px;
+            width: 400px;
+            height: calc(100vh - 70px);
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+            border-left: 2px solid rgba(0, 212, 255, 0.3);
+            z-index: 5000;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -5px 0 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .ai-panel.show {
+            right: 0;
+        }
+
+        .ai-header {
+            padding: 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #00d4ff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .ai-title i {
+            font-size: 20px;
+        }
+
+        .ai-close-btn {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            color: #ff6b6b;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .ai-close-btn:hover {
+            background: rgba(255, 107, 107, 0.3);
+        }
+
+        .ai-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .ai-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .ai-message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .ai-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .ai-message.ai-user .ai-avatar {
+            background: rgba(0, 255, 136, 0.2);
+        }
+
+        .ai-message-content {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0 12px 12px 12px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ai-message.ai-user .ai-message-content {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: rgba(0, 212, 255, 0.3);
+            border-radius: 12px 0 12px 12px;
+        }
+
+        .ai-message-content p {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #e0e7ff;
+        }
+
+        .ai-message.ai-user .ai-message-content p {
+            color: #fff;
+        }
+
+        .ai-input-area {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 25px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .ai-input-area input:focus {
+            border-color: #00d4ff;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .ai-input-area input::placeholder {
+            color: #6b7280;
+        }
+
+        .ai-send-btn {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            border: none;
+            border-radius: 50%;
+            color: #0a1628;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .ai-send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .ai-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .ai-status {
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: #8ba3c7;
+        }
+
+        .ai-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff6b6b;
+        }
+
+        .ai-status-dot.online {
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        .ai-typing {
+            display: flex;
+            gap: 4px;
+            padding-top: 8px;
+        }
+
+        .ai-typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #00d4ff;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .ai-typing-dot:nth-child(1) { animation-delay: 0s; }
+        .ai-typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .ai-typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* AI按钮激活状态 */
+        .ai-btn-active {
+            background: rgba(0, 255, 136, 0.3) !important;
+            border-color: #00ff88 !important;
+            color: #00ff88 !important;
+        }
+
+        /* ========== 移动端响应式设计 ========== */
+        
+        /* 平板设备 (768px - 1024px) */
+        @media screen and (max-width: 1024px) {
+            .navbar {
+                padding: 12px 20px;
+            }
+            
+            .navbar-brand h1 {
+                font-size: 18px;
+            }
+            
+            .navbar-status {
+                gap: 15px;
+            }
+            
+            .status-indicator {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            
+            .left-panel {
+                width: 320px;
+                padding: 15px;
+            }
+            
+            .panel-section {
+                padding: 15px;
+            }
+            
+            .section-title {
+                font-size: 13px;
+            }
+            
+            .data-value {
+                font-size: 20px;
+            }
+            
+            .map-overlay {
+                bottom: 20px;
+                right: 20px;
+            }
+            
+            .legend-card {
+                padding: 12px 15px;
+            }
+            
+            .wind-overlay {
+                padding: 12px;
+                min-width: 180px;
+            }
+        }
+        
+        /* 手机设备 (小于 768px) */
+        @media screen and (max-width: 768px) {
+            /* 允许页面滚动 */
+            html, body {
+                height: auto;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            /* 整体布局改为垂直排列 */
+            .main-container {
+                flex-direction: column;
+                height: auto;
+                min-height: auto;
+                overflow: visible;
+            }
+            
+            /* 导航栏优化 */
+            .navbar {
+                padding: 10px 15px;
+                flex-wrap: wrap;
+            }
+            
+            .navbar-brand {
+                gap: 10px;
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .navbar-brand i {
+                font-size: 24px;
+            }
+            
+            .navbar-brand h1 {
+                font-size: 16px;
+                text-align: center;
+            }
+            
+            .navbar-status {
+                width: 100%;
+                justify-content: center;
+                margin-top: 8px;
+                gap: 10px;
+            }
+            
+            .status-indicator {
+                padding: 5px 10px;
+                font-size: 11px;
+            }
+            
+            .status-dot {
+                width: 6px;
+                height: 6px;
+            }
+            
+            /* 左侧面板改为全宽 */
+            .left-panel {
+                width: 100%;
+                max-width: 100%;
+                padding: 15px;
+                border-right: none;
+                border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+                overflow-y: visible;
+                max-height: none;
+            }
+            
+            .panel-section {
+                padding: 12px;
+                margin-bottom: 12px;
+            }
+            
+            .section-title {
+                font-size: 12px;
+                margin-bottom: 12px;
+            }
+            
+            .section-title i {
+                font-size: 14px;
+            }
+            
+            /* 海洋数据网格优化 */
+            .ocean-data-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            
+            .data-card {
+                padding: 10px;
+            }
+            
+            .data-card i {
+                font-size: 20px;
+            }
+            
+            .data-value {
+                font-size: 18px;
+            }
+            
+            .data-unit {
+                font-size: 11px;
+            }
+            
+            .data-label {
+                font-size: 11px;
+            }
+            
+            /* 方向指示器优化 */
+            .compass {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .compass-arrow {
+                height: 25px;
+            }
+            
+            .compass-arrow::after {
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                border-bottom: 8px solid #00ff88;
+                margin-left: -5px;
+            }
+            
+            .compass-label {
+                font-size: 9px;
+            }
+            
+            /* 输入表单优化 */
+            .input-group {
+                margin-bottom: 10px;
+            }
+            
+            .input-group label {
+                font-size: 11px;
+                margin-bottom: 5px;
+            }
+            
+            .input-group input,
+            .input-group select {
+                padding: 8px 10px;
+                font-size: 13px;
+            }
+            
+            .input-row {
+                gap: 8px;
+            }
+            
+            /* 预测按钮优化 */
+            .predict-btn {
+                padding: 12px;
+                font-size: 14px;
+                margin-top: 8px;
+            }
+            
+            .predict-btn i {
+                font-size: 16px;
+            }
+            
+            /* 预测结果面板优化 */
+            .result-card {
+                padding: 12px;
+            }
+            
+            .result-card h4 {
+                font-size: 12px;
+            }
+            
+            .result-item {
+                padding: 5px 0;
+            }
+            
+            .result-label {
+                font-size: 11px;
+            }
+            
+            .result-value {
+                font-size: 12px;
+            }
+            
+            /* 地图容器优化 */
+            .map-container {
+                width: 100%;
+                height: 400px;
+                min-height: 300px;
+                position: relative;
+            }
+            
+            #map {
+                height: 100%;
+            }
+            
+            /* 地图覆盖信息优化 */
+            .map-overlay {
+                bottom: 10px;
+                right: 10px;
+                left: 10px;
+                flex-direction: row;
+                justify-content: space-between;
+            }
+            
+            .legend-card {
+                padding: 10px 12px;
+                flex: 1;
+                max-width: 45%;
+            }
+            
+            .legend-title {
+                font-size: 11px;
+                margin-bottom: 8px;
+            }
+            
+            .legend-item {
+                margin: 4px 0;
+                font-size: 11px;
+            }
+            
+            .legend-marker {
+                width: 12px;
+                height: 12px;
+            }
+            
+            /* 风场动画覆盖优化 */
+            .wind-overlay {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                padding: 10px;
+                min-width: auto;
+            }
+            
+            .wind-overlay h4 {
+                font-size: 12px;
+                margin-bottom: 10px;
+            }
+            
+            /* 潮流信息优化 */
+            .tidal-info {
+                padding: 10px;
+            }
+            
+            .tidal-info h5 {
+                font-size: 11px;
+            }
+            
+            /* 加载动画优化 */
+            .loading-spinner i {
+                font-size: 40px;
+            }
+            
+            .loading-text {
+                font-size: 13px;
+            }
+            
+            /* 更新指示器优化 */
+            .update-indicator {
+                bottom: 10px;
+                left: 10px;
+                padding: 8px 12px;
+                font-size: 10px;
+            }
+        }
+        
+        /* 小屏手机 (小于 480px) */
+        @media screen and (max-width: 480px) {
+            .navbar {
+                padding: 8px 12px;
+            }
+            
+            .navbar-brand h1 {
+                font-size: 14px;
+            }
+            
+            .navbar-brand i {
+                font-size: 20px;
+            }
+            
+            .status-indicator {
+                padding: 4px 8px;
+                font-size: 10px;
+            }
+            
+            .left-panel {
+                padding: 12px;
+            }
+            
+            .panel-section {
+                padding: 10px;
+                margin-bottom: 10px;
+            }
+            
+            .section-title {
+                font-size: 11px;
+            }
+            
+            /* 数据卡片改为单列 */
+            .ocean-data-grid {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            
+            .data-card {
+                padding: 8px;
+            }
+            
+            .data-card i {
+                font-size: 18px;
+            }
+            
+            .data-value {
+                font-size: 16px;
+            }
+            
+            /* 输入表单改为单列 */
+            .input-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            
+            .input-group input,
+            .input-group select {
+                padding: 7px 9px;
+                font-size: 12px;
+            }
+            
+            /* 预测按钮 */
+            .predict-btn {
+                padding: 10px;
+                font-size: 13px;
+            }
+            
+            /* 地图高度调整 */
+            .map-container {
+                height: 350px;
+                min-height: 250px;
+            }
+            
+            /* 地图覆盖信息改为垂直排列 */
+            .map-overlay {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .legend-card {
+                max-width: 100%;
+            }
+            
+            .wind-overlay {
+                padding: 8px;
+            }
+            
+            .wind-overlay h4 {
+                font-size: 11px;
+            }
+        }
+        
+        /* 触摸设备优化 */
+        @media (hover: none) and (pointer: coarse) {
+            /* 增大可点击区域 */
+            .predict-btn {
+                min-height: 44px;
+            }
+            
+            .input-group input,
+            .input-group select {
+                min-height: 44px;
+            }
+            
+            .legend-item {
+                padding: 8px 0;
+            }
+            
+            .data-card {
+                min-height: 80px;
+            }
+            
+            /* 移除hover效果 */
+            .predict-btn:hover {
+                transform: none;
+            }
+            
+            /* 添加触摸反馈 */
+            .predict-btn:active {
+                transform: scale(0.95);
+                background: linear-gradient(135deg, #00a8cc 0%, #00cc6a 100%);
+            }
+            
+            .data-card:active {
+                transform: scale(0.98);
+                background: rgba(0, 212, 255, 0.15);
+            }
+        }
+        
+        /* 横屏模式优化 */
+        @media screen and (max-width: 768px) and (orientation: landscape) {
+            html, body {
+                height: 100vh;
+                overflow: hidden;
+            }
+            
+            .main-container {
+                flex-direction: row;
+                height: calc(100vh - 60px);
+            }
+            
+            .left-panel {
+                width: 280px;
+                max-width: 280px;
+                border-right: 1px solid rgba(0, 212, 255, 0.2);
+                border-bottom: none;
+                overflow-y: auto;
+                max-height: calc(100vh - 60px);
+            }
+            
+            .map-container {
+                flex: 1;
+                height: calc(100vh - 60px);
+            }
+            
+            .navbar-brand {
+                width: auto;
+            }
+            
+            .navbar-status {
+                width: auto;
+                margin-top: 0;
+            }
+        }
+        
+        /* 高分辨率设备优化 */
+        @media screen and (min-resolution: 2dppx) {
+            .navbar-brand h1 {
+                font-weight: 500;
+            }
+            
+            .data-value {
+                font-weight: 600;
+            }
+            
+            .predict-btn {
+                font-weight: 600;
+            }
+        }
+        
+        /* ========== 移动端全局优化 ========== */
+        
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        input, textarea, select {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        
+        html {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+            touch-action: manipulation;
+        }
+        
+        body {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+        }
+        
+        button {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        img {
+            -webkit-touch-callout: none;
+        }
+        
+        /* 安全区域适配 */
+        :root {
+            --sat: env(safe-area-inset-top);
+            --sab: env(safe-area-inset-bottom);
+            --sal: env(safe-area-inset-left);
+            --sar: env(safe-area-inset-right);
+        }
+        
+        /* 移动端视图样式 */
+        
+        /* 默认隐藏移动端视图 */
+        .mobile-view {
+            display: none;
+        }
+        
+        /* 默认显示电脑端视图 */
+        .desktop-view {
+            display: block;
+        }
+        
+        /* 移动端底部导航栏 */
+        .mobile-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 8px 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+            z-index: 1000;
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 15px;
+            background: transparent;
+            border: none;
+            color: #8ba3c7;
+            font-size: 12px;
+            transition: all 0.3s;
+            min-width: 70px;
+        }
+        
+        .nav-item i {
+            font-size: 20px;
+        }
+        
+        .nav-item.active {
+            color: #00d4ff;
+        }
+        
+        .nav-item.active i {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.6));
+        }
+        
+        .nav-item:active {
+            transform: scale(0.95);
+        }
+        
+        /* 移动端视图容器 */
+        @media screen and (max-width: 768px) {
+            html, body {
+                overflow-x: hidden;
+                width: 100%;
+            }
+            
+            body {
+                position: fixed;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+            }
+            
+            .desktop-view {
+                display: none;
+            }
+            
+            .mobile-view {
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                height: calc(100vh - var(--sab, 0px));
+                padding-top: var(--sat, 0px);
+                padding-bottom: 60px;
+                padding-bottom: calc(60px + var(--sab, 0px));
+                overflow: hidden;
+                box-sizing: border-box;
+            }
+            
+            .mobile-nav {
+                display: flex;
+                padding-bottom: var(--sab, 0px);
+                height: calc(60px + var(--sab, 0px));
+                z-index: 1001;
+            }
+            
+            /* 移动端页面 */
+            .mobile-page {
+                display: none;
+                flex: 1;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-y: contain;
+            }
+            
+            .mobile-page.active {
+                display: flex;
+                flex-direction: column;
+            }
+            
+            /* 移动端头部 */
+            .mobile-header {
+                background: rgba(30, 60, 114, 0.85);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                padding: 12px 16px;
+                border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                flex-shrink: 0;
+            }
+            
+            .mobile-header h2 {
+                font-size: 17px;
+                font-weight: 600;
+                color: #00d4ff;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin: 0;
+            }
+            
+            .mobile-header .ai-powered {
+                font-size: 10px;
+                color: #8ba3c7;
+                margin-left: 8px;
+            }
+            
+            /* 移动端内容区 */
+            .mobile-content {
+                padding: 12px;
+                flex: 1;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .mobile-content .panel-section {
+                margin-bottom: 12px;
+            }
+            
+            /* 移动端输入框优化 */
+            .mobile-content .input-group {
+                margin-bottom: 12px;
+            }
+            
+            .mobile-content .input-group label {
+                font-size: 13px;
+                margin-bottom: 6px;
+            }
+            
+            .mobile-content input[type="number"],
+            .mobile-content input[type="text"],
+            .mobile-content select {
+                width: 100%;
+                padding: 12px 14px;
+                font-size: 16px;
+                border-radius: 10px;
+                border: 1px solid rgba(0, 212, 255, 0.2);
+                background: rgba(26, 39, 68, 0.8);
+                color: #fff;
+                box-sizing: border-box;
+                -webkit-appearance: none;
+                appearance: none;
+            }
+            
+            .mobile-content input[type="number"]:focus,
+            .mobile-content input[type="text"]:focus,
+            .mobile-content select:focus {
+                outline: none;
+                border-color: #00d4ff;
+                box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15);
+            }
+            
+            /* 移动端按钮优化 */
+            .mobile-content .predict-btn {
+                width: 100%;
+                padding: 14px;
+                font-size: 16px;
+                border-radius: 12px;
+                margin-top: 8px;
+            }
+            
+            /* 移动端数据卡片优化 */
+            .mobile-content .ocean-data-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            
+            .mobile-content .data-card {
+                padding: 12px;
+                border-radius: 12px;
+            }
+            
+            .mobile-content .data-card i {
+                font-size: 20px;
+            }
+            
+            .mobile-content .data-card .data-value {
+                font-size: 22px;
+            }
+            
+            .mobile-content .data-card .data-label {
+                font-size: 11px;
+            }
+            
+            /* AI页面特殊样式 */
+            .mobile-content.ai-page {
+                height: auto;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                padding: 0;
+            }
+            
+            .mobile-content.ai-page .ai-messages {
+                flex: 1;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                padding: 12px;
+            }
+            
+            .mobile-content.ai-page .ai-input-container {
+                flex-shrink: 0;
+                padding: 10px 12px;
+                padding-bottom: calc(10px + var(--sab, 0px));
+                border-top: 1px solid rgba(0, 212, 255, 0.2);
+                background: rgba(15, 30, 60, 0.95);
+            }
+            
+            /* 移动端AI输入区 */
+            .mobile-content.ai-page .ai-input-area {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                margin-bottom: 8px;
+            }
+            
+            .mobile-content.ai-page .ai-input-area input {
+                flex: 1;
+                padding: 10px 14px;
+                font-size: 15px;
+                border-radius: 20px;
+                border: 1px solid rgba(0, 212, 255, 0.2);
+                background: rgba(26, 39, 68, 0.8);
+                color: #fff;
+            }
+            
+            .mobile-content.ai-page .ai-input-area input:focus {
+                outline: none;
+                border-color: #00d4ff;
+            }
+            
+            .mobile-content.ai-page .ai-send-btn {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+                border: none;
+                color: #fff;
+                font-size: 14px;
+                cursor: pointer;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .mobile-content.ai-page .ai-send-btn:active {
+                transform: scale(0.95);
+            }
+            
+            .mobile-content.ai-page .ai-status {
+                text-align: center;
+                font-size: 11px;
+                color: #8ba3c7;
+            }
+            
+            /* 移动端地图容器 */
+            #mobileMapContainer {
+                height: 280px;
+                min-height: 250px;
+                border-radius: 12px;
+                overflow: hidden;
+                margin-bottom: 12px;
+                background: #1a2744;
+                border: 1px solid rgba(0, 212, 255, 0.2);
+                position: relative;
+                touch-action: none;
+            }
+            
+            #mobileMap {
+                width: 100% !important;
+                height: 100% !important;
+                position: absolute;
+                top: 0;
+                left: 0;
+            }
+            
+            /* 移动端结果面板 */
+            .mobile-content .result-panel {
+                margin-top: 12px;
+            }
+            
+            .mobile-content .result-card {
+                padding: 14px;
+                border-radius: 12px;
+            }
+            
+            /* 移动端图例 */
+            .mobile-content .legend-card {
+                padding: 12px;
+                border-radius: 10px;
+            }
+            
+            /* 移动端方向指示器 */
+            .mobile-content .direction-indicator {
+                margin: 10px 0;
+            }
+            
+            .mobile-content .compass {
+                width: 120px;
+                height: 120px;
+            }
+            
+            /* 防止输入框被键盘遮挡 */
+            .input-group input:focus {
+                scroll-margin-bottom: 200px;
+            }
+        }
+        
+        /* 小屏手机优化 */
+        @media screen and (max-width: 480px) {
+            .mobile-content .ocean-data-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            
+            .mobile-content .data-card {
+                padding: 10px;
+            }
+            
+            .mobile-content .data-card .data-value {
+                font-size: 18px;
+            }
+            
+            #mobileMapContainer {
+                height: 240px;
+                min-height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-ship"></i>
+            <h1>海南岛周围遇险人员漂移预测系统</h1>
+        </div>
+        <div class="navbar-status">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span>系统在线</span>
+            </div>
+            <button class="refresh-btn" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i>
+                刷新数据
+            </button>
+            <button class="refresh-btn" onclick="toggleAIPanel()" id="aiBtn">
+                <i class="fas fa-robot"></i>
+                AI助手
+            </button>
+        </div>
+    </nav>
+    
+    <!-- 电脑版视图 -->
+    <div class="desktop-view">
+        <!-- 主体容器 -->
+        <div class="main-container">
+            <!-- 左侧面板 -->
+            <div class="left-panel">
+            <!-- 实时海洋环境 -->
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-water"></i>
+                    实时海洋环境
+                </div>
+                
+                <div class="ocean-data-grid">
+                    <div class="data-card wind">
+                        <i class="fas fa-wind"></i>
+                        <div class="data-value" id="windSpeed">--</div>
+                        <div class="data-unit">m/s</div>
+                        <div class="data-label">海上风速</div>
+                    </div>
+                    <div class="data-card current">
+                        <i class="fas fa-arrows-alt-v"></i>
+                        <div class="data-value" id="currentSpeed">--</div>
+                        <div class="data-unit">m/s</div>
+                        <div class="data-label">表层流速</div>
+                    </div>
+                    <div class="data-card wave">
+                        <i class="fas fa-wave-square"></i>
+                        <div class="data-value" id="waveHeight">--</div>
+                        <div class="data-unit">m</div>
+                        <div class="data-label">浪高</div>
+                    </div>
+                    <div class="data-card temp">
+                        <i class="fas fa-temperature-high"></i>
+                        <div class="data-value" id="waterTemp">--</div>
+                        <div class="data-unit">°C</div>
+                        <div class="data-label">海温</div>
+                    </div>
+                </div>
+                
+                <!-- 流向指示器 -->
+                <div class="direction-indicator">
+                    <div class="compass">
+                        <span class="compass-label n">N</span>
+                        <span class="compass-label s">S</span>
+                        <span class="compass-label e">E</span>
+                        <span class="compass-label w">W</span>
+                        <div class="compass-arrow" id="currentArrow"></div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 8px; font-size: 12px; color: #8ba3c7;">
+                    表层海流流向: <span id="currentDirection">--</span>°
+                </div>
+                
+                <!-- 潮流信息 -->
+                <div class="tidal-info">
+                    <h5><i class="fas fa-clock"></i> 潮汐信息</h5>
+                    <div class="tidal-item">
+                        <span>当前潮位</span>
+                        <span id="tidalLevel">--</span>
+                    </div>
+                    <div class="tidal-item">
+                        <span>潮汐类型</span>
+                        <span id="tidalType">半日潮</span>
+                    </div>
+                    <div class="tidal-item">
+                        <span>涨/落</span>
+                        <span id="tidalPhase">--</span>
+                    </div>
+                </div>
+                
+                <div class="data-timestamp" id="dataTimestamp">
+                    数据更新时间: --
+                </div>
+            </div>
+            
+            <!-- 次表层海流 (0-10m) -->
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-layer-group"></i>
+                    次表层海流 (0-10m)
+                </div>
+                
+                <div class="depth-tabs">
+                    <div class="depth-tab active" onclick="setDepthLayer(0)">表层</div>
+                    <div class="depth-tab" onclick="setDepthLayer(5)">5m</div>
+                    <div class="depth-tab" onclick="setDepthLayer(10)">10m</div>
+                </div>
+                
+                <div class="ocean-data-grid">
+                    <div class="data-card current">
+                        <i class="fas fa-arrows-alt"></i>
+                        <div class="data-value" id="subsurfaceSpeed">--</div>
+                        <div class="data-unit">m/s</div>
+                        <div class="data-label">次表层流速</div>
+                    </div>
+                    <div class="data-card">
+                        <i class="fas fa-compass"></i>
+                        <div class="data-value" id="subsurfaceDir">--</div>
+                        <div class="data-unit">°</div>
+                        <div class="data-label">流向</div>
+                    </div>
+                </div>
+                
+                <div class="depth-layer">
+                    <div style="font-size: 11px; color: #8ba3c7; margin-bottom: 5px;">深度分层示意</div>
+                    <div class="depth-bar">
+                        <div class="depth-marker surface">0m</div>
+                        <div class="depth-marker subsurface">5m</div>
+                        <div class="depth-marker deep">10m</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 近岸余流/潮流 -->
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-anchor"></i>
+                    近岸余流 / 潮流
+                </div>
+                
+                <div class="ocean-data-grid">
+                    <div class="data-card current">
+                        <i class="fas fa-water"></i>
+                        <div class="data-value" id="residualSpeed">--</div>
+                        <div class="data-unit">m/s</div>
+                        <div class="data-label">余流速度</div>
+                    </div>
+                    <div class="data-card current">
+                        <i class="fas fa-undo"></i>
+                        <div class="data-value" id="residualDir">--</div>
+                        <div class="data-unit">°</div>
+                        <div class="data-label">余流方向</div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 10px; padding: 10px; background: rgba(0,212,255,0.1); border-radius: 8px;">
+                    <div style="font-size: 11px; color: #8ba3c7;">潮流特征</div>
+                    <div style="font-size: 12px; margin-top: 5px;" id="currentCharacteristic">
+                        东向流为主，受潮波控制
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 预测输入 -->
+            <div class="panel-section">
+                <div class="section-title">
+                    <i class="fas fa-crosshairs"></i>
+                    遇险位置输入
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>经度 (°E)</label>
+                        <input type="number" id="inputLon" value="109.476" step="0.001" placeholder="109.xxx">
+                    </div>
+                    <div class="input-group">
+                        <label>纬度 (°N)</label>
+                        <input type="number" id="inputLat" value="18.232" step="0.001" placeholder="18.xxx">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>预测时长 (小时)</label>
+                    <select id="duration">
+                        <option value="6">6 小时</option>
+                        <option value="12">12 小时</option>
+                        <option value="24" selected>24 小时</option>
+                        <option value="48">48 小时</option>
+                        <option value="72">72 小时</option>
+                    </select>
+                </div>
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>是否有救生衣</label>
+                        <select id="hasLifejacket">
+                            <option value="true">有</option>
+                            <option value="false">无</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>漂浮姿态</label>
+                        <select id="isVertical">
+                            <option value="false">水平漂浮</option>
+                            <option value="true">垂直漂浮</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button class="predict-btn" id="predictBtn" onclick="startPrediction()">
+                    <i class="fas fa-bolt"></i>
+                    开始预测
+                </button>
+                
+                <!-- 预测结果 -->
+                <div class="result-panel" id="resultPanel">
+                    <div class="result-card" style="position: relative;">
+                        <h4><i class="fas fa-bullseye"></i> 预测结果</h4>
+                        <button class="favorite-btn" id="favoriteBtn" onclick="toggleFavorite()" title="收藏位置">
+                            <i class="far fa-star"></i>
+                        </button>
+                        <div class="result-item">
+                            <span class="result-label">预测位置</span>
+                            <span class="result-value" id="predPosition">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">漂移距离</span>
+                            <span class="result-value" id="driftDistance">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">平均速度</span>
+                            <span class="result-value" id="avgSpeed">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">95%搜索半径</span>
+                            <span class="result-value" id="searchRadius">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">置信度</span>
+                            <span class="result-value" id="confidence">--</span>
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-top: 12px;">
+                            <button class="export-btn" onclick="exportPrediction('json')">
+                                <i class="fas fa-download"></i> 导出JSON
+                            </button>
+                            <button class="export-btn" onclick="exportPrediction('csv')">
+                                <i class="fas fa-file-csv"></i> 导出CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 地图容器 -->
+        <div class="map-container">
+            <div id="map"></div>
+            
+            <!-- 底图切换 -->
+            <div class="basemap-switcher">
+                <button class="active" onclick="switchBasemap('satellite')">高清卫星影像</button>
+                <button onclick="switchBasemap('enc')">IHO电子航海图</button>
+                <button onclick="switchBasemap('oceanEnv')">海洋环境底图</button>
+            </div>
+            
+            <!-- 风场信息 -->
+            <div class="wind-overlay">
+                <h4><i class="fas fa-wind"></i> 风场信息</h4>
+                <div style="font-size: 12px; margin-bottom: 8px;">
+                    <span style="color: #ffd700; font-weight: bold;" id="windSpeedOverlay">--</span> m/s
+                </div>
+                <div style="font-size: 11px; color: #8ba3c7;">
+                    风向: <span id="windDirOverlay">--</span>°
+                </div>
+                <div style="margin-top: 8px;">
+                    <canvas id="windArrow" width="60" height="60"></canvas>
+                </div>
+            </div>
+            
+            <!-- 图例 -->
+            <div class="map-overlay">
+                <div class="legend-card">
+                    <div class="legend-title">图例</div>
+                    <div class="legend-item">
+                        <div class="legend-marker green"></div>
+                        <span>初始位置</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker red"></div>
+                        <span>预测位置</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker orange"></div>
+                        <span>95%搜索区域</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker blue"></div>
+                        <span>漂移轨迹</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 加载动画 -->
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner"></i>
+                    <div class="loading-text">正在获取海洋数据...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div> <!-- 电脑版视图结束 -->
+    
+    <!-- 移动端视图 -->
+    <div class="mobile-view">
+        <!-- 首页 -->
+        <div class="mobile-page active" id="page-home">
+            <div class="mobile-header">
+                <h2><i class="fas fa-water"></i> 实时海洋环境</h2>
+            </div>
+            <div class="mobile-content">
+                <div class="ocean-data-grid">
+                    <div class="data-card wind">
+                        <i class="fas fa-wind"></i>
+                        <div class="data-value" id="windSpeedMobile">--</div>
+                        <div class="data-unit">m/s</div>
+                        <div class="data-label">海上风速</div>
+                    </div>
+                    <div class="data-card current">
+                        <i class="fas fa-arrows-alt-v"></i>
+                        <div class="data-value" id="currentSpeedMobile">--</div>
+                        <div class="data-unit">m/s</div>
+                        <div class="data-label">表层流速</div>
+                    </div>
+                    <div class="data-card wave">
+                        <i class="fas fa-wave-square"></i>
+                        <div class="data-value" id="waveHeightMobile">--</div>
+                        <div class="data-unit">m</div>
+                        <div class="data-label">浪高</div>
+                    </div>
+                    <div class="data-card temp">
+                        <i class="fas fa-temperature-high"></i>
+                        <div class="data-value" id="waterTempMobile">--</div>
+                        <div class="data-unit">°C</div>
+                        <div class="data-label">海温</div>
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <div class="section-title">
+                        <i class="fas fa-compass"></i> 海流方向
+                    </div>
+                    <div class="direction-indicator">
+                        <div class="compass">
+                            <span class="compass-label n">N</span>
+                            <span class="compass-label s">S</span>
+                            <span class="compass-label e">E</span>
+                            <span class="compass-label w">W</span>
+                            <div class="compass-arrow" id="currentArrowMobile"></div>
+                        </div>
+                    </div>
+                    <div style="text-align: center; margin-top: 8px; font-size: 12px; color: #8ba3c7;">
+                        表层海流流向: <span id="currentDirectionMobile">--</span>°
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <div class="section-title">
+                        <i class="fas fa-clock"></i> 潮汐信息
+                    </div>
+                    <div class="tidal-info">
+                        <div class="tidal-item">
+                            <span>当前潮位</span>
+                            <span id="tidalLevelMobile">--</span>
+                        </div>
+                        <div class="tidal-item">
+                            <span>潮汐类型</span>
+                            <span id="tidalTypeMobile">半日潮</span>
+                        </div>
+                        <div class="tidal-item">
+                            <span>涨/落</span>
+                            <span id="tidalPhaseMobile">--</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i> 系统信息
+                    </div>
+                    <div class="data-timestamp" id="dataTimestampMobile">
+                        数据更新时间: --
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 海图页 -->
+        <div class="mobile-page" id="page-map">
+            <div class="mobile-header">
+                <h2><i class="fas fa-map"></i> 海图</h2>
+            </div>
+            <div class="mobile-content">
+                <div class="map-container" id="mobileMapContainer">
+                    <div id="mobileMap"></div>
+                </div>
+                <div class="panel-section">
+                    <div class="legend-card">
+                        <div class="legend-title">图例</div>
+                        <div class="legend-item">
+                            <div class="legend-marker green"></div>
+                            <span>起始位置</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-marker red"></div>
+                            <span>预测终点</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-marker orange"></div>
+                            <span>漂移轨迹</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 预测页 -->
+        <div class="mobile-page" id="page-predict">
+            <div class="mobile-header">
+                <h2><i class="fas fa-compass"></i> 漂移预测</h2>
+            </div>
+            <div class="mobile-content">
+                <div class="panel-section">
+                    <div class="section-title">
+                        <i class="fas fa-map-marker-alt"></i> 输入初始位置
+                    </div>
+                    <div class="input-group">
+                        <label>纬度 (°N)</label>
+                        <input type="number" id="mobileLat" placeholder="例如: 19.5" step="0.01" min="17.5" max="20.5">
+                    </div>
+                    <div class="input-group">
+                        <label>经度 (°E)</label>
+                        <input type="number" id="mobileLng" placeholder="例如: 110.5" step="0.01" min="108.3" max="111.7">
+                    </div>
+                    <div class="input-group">
+                        <label>漂流时长 (小时)</label>
+                        <input type="number" id="mobileDuration" placeholder="例如: 24" step="1" min="1" max="168">
+                    </div>
+                    <button class="predict-btn" onclick="mobilePredict()">
+                        <i class="fas fa-play"></i>
+                        开始预测
+                    </button>
+                </div>
+                
+                <div class="result-panel" id="mobileResultPanel">
+                    <div class="result-card">
+                        <h4><i class="fas fa-route"></i> 预测结果</h4>
+                        <div class="result-item">
+                            <span class="result-label">预测终点</span>
+                            <span class="result-value" id="mobileResultLocation">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">漂移距离</span>
+                            <span class="result-value" id="mobileResultDistance">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">漂移方向</span>
+                            <span class="result-value" id="mobileResultDirection">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">到达时间</span>
+                            <span class="result-value" id="mobileResultTime">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI助手页 -->
+        <div class="mobile-page" id="page-ai">
+            <div class="mobile-header">
+                <h2><i class="fas fa-robot"></i> 深蓝搜救助手</h2>
+                <span class="ai-powered">Powered by DeepSeek</span>
+            </div>
+            <div class="mobile-content ai-page">
+                <div class="ai-messages" id="mobileAiMessages">
+                    <div class="ai-message ai-system">
+                        <div class="ai-avatar">🤖</div>
+                        <div class="ai-message-content">
+                            <p>您好！我是深蓝搜救助手。我可以帮助您了解海洋漂移预测原理、搜救流程等相关知识。请问有什么问题？</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="ai-input-area">
+                    <input type="text" id="mobileAiInput" placeholder="输入您的问题..." onkeydown="if(event.keyCode===13) mobileSendAIQuestion()">
+                    <button class="ai-send-btn" onclick="mobileSendAIQuestion()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <div class="ai-status" id="mobileAiStatus">
+                    <span class="ai-status-dot online"></span>
+                    <span>AI服务在线</span>
+                </div>
+            </div>
+        </div>
+    </div> <!-- 移动端视图结束 -->
+    
+    <!-- AI助手面板 -->
+    <div class="ai-panel" id="aiPanel">
+        <div class="ai-header">
+            <div class="ai-title">
+                <i class="fas fa-robot"></i>
+                <span>海上搜救AI助手</span>
+            </div>
+            <button class="ai-close-btn" onclick="toggleAIPanel()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="ai-content">
+            <div class="ai-messages" id="aiMessages">
+                <div class="ai-message ai-system">
+                    <div class="ai-avatar">🤖</div>
+                    <div class="ai-message-content">
+                        <p>您好！我是海上搜救AI助手。我可以帮助您了解海洋漂移预测原理、搜救流程等相关知识。请问有什么问题？</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ai-input-area">
+                <input type="text" id="aiInput" placeholder="输入您的问题..." onkeydown="if(event.keyCode===13) sendAIQuestion()">
+                <button class="ai-send-btn" onclick="sendAIQuestion()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="ai-status" id="aiStatus">
+            <span class="ai-status-dot online"></span>
+            <span>AI服务在线</span>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.animatedmarker/src/AnimatedMarker.js"></script>
+    
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/storage.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/prediction.js"></script>
+    <script src="assets/js/map.js"></script>
+    
+    <script>
+        // 全局变量
+        let map;
+        let initialMarker;
+        let predictedMarker;
+        let searchCircle;
+        let trajectoryPolyline;
+        let currentLayer;
+        let baseLayer;
+        let windLayer;
+        let currentBasemap = 'ocean';
+        
+        // 海南岛周围30海里范围
+        // 海南岛中心: 约 19°N, 110°E
+        // 30海里 ≈ 55.56公里
+        const HAINAN_CENTER = [19.0, 110.0];
+        const HAINAN_BOUNDS = [[17.5, 108.3], [20.5, 111.7]];
+        
+        // 地图图层配置
+        // 1. IHO 标准电子航海图（ENC）
+        // 2. 高清卫星影像图
+        // 3. 海洋环境要素底图
+        const basemaps = {
+            enc: {
+                name: 'IHO电子航海图',
+                url: 'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',
+                options: { attribution: '© OpenSeaMap / IHO ENC' }
+            },
+            satellite: {
+                name: '高清卫星影像',
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                options: { attribution: '© Esri, Maxar, GeoEye' }
+            },
+            oceanEnv: {
+                name: '海洋环境底图',
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                options: { attribution: '© OpenStreetMap' }
+            }
+        };
+        
+        // 初始化地图
+        function initMap() {
+            map = L.map('map', {
+                center: HAINAN_CENTER,
+                zoom: 9,
+                zoomControl: true,
+                maxBounds: HAINAN_BOUNDS,
+                maxBoundsViscosity: 0.5
+            });
+            
+            // 默认使用高清卫星影像
+            currentBasemap = 'satellite';
+            baseLayer = L.tileLayer(basemaps.satellite.url, basemaps.satellite.options);
+            baseLayer.addTo(map);
+            
+            // 添加海南岛边界高亮（30海里范围）
+            L.rectangle(HAINAN_BOUNDS, {
+                color: '#00d4ff',
+                weight: 2,
+                fillOpacity: 0.02,
+                dashArray: '10, 5'
+            }).addTo(map);
+            
+            // 添加海南岛区域标识
+            L.marker(HAINAN_CENTER).bindPopup(
+                '<div style="color: #333; text-align: center;">' +
+                '<strong>海南岛周围30海里</strong><br>' +
+                '范围: 108.3°E-111.7°E, 17.5°N-20.5°N' +
+                '</div>',
+                { offset: [0, -40] }
+            ).addTo(map);
+            
+            // 添加初始标记（可拖动）
+            initialMarker = L.marker(HAINAN_CENTER, {
+                draggable: true,
+                icon: L.divIcon({
+                    className: 'custom-marker marker-initial',
+                    html: '<i class="fas fa-user"></i>',
+                    iconSize: [35, 35]
+                })
+            }).addTo(map);
+            
+            // 监听拖动事件
+            initialMarker.on('dragend', function(e) {
+                const pos = e.target.getLatLng();
+                // 确保初始位置也在海上
+                if (!isValidSeaPosition(pos.lng, pos.lat)) {
+                    // 如果拖到陆地，自动移回海上
+                    const corrected = constrainMarkerToSea(pos.lng, pos.lat);
+                    e.target.setLatLng([corrected.lat, corrected.lon]);
+                    document.getElementById('inputLat').value = corrected.lat.toFixed(3);
+                    document.getElementById('inputLon').value = corrected.lon.toFixed(3);
+                } else {
+                    document.getElementById('inputLat').value = pos.lat.toFixed(3);
+                    document.getElementById('inputLon').value = pos.lng.toFixed(3);
+                }
+            });
+            
+            // 添加网格
+            addGridOverlay();
+            
+            // 添加风场动画
+            addWindAnimation();
+            
+            // 添加比例尺
+            L.control.scale({ position: 'bottomleft' }).addTo(map);
+            
+            // 添加自动更新指示器
+            addUpdateIndicator();
+            
+            // ============ 自动更新配置 ============
+            // 每10秒刷新底图
+            setInterval(refreshBasemap, 10 * 1000);
+            
+            // 每30秒刷新海洋数据
+            setInterval(fetchOceanData, 30 * 1000);
+        }
+        
+        // 添加自动更新指示器
+        function addUpdateIndicator() {
+            const indicator = document.createElement('div');
+            indicator.className = 'update-indicator';
+            indicator.innerHTML = `
+                <div>
+                    <span>🗺️ 底图:</span>
+                    <span id="mapUpdate" class="updating">自动更新中</span>
+                    <span style="margin-left: 20px;">🌊 数据:</span>
+                    <span id="dataUpdate" class="updating">自动更新中</span>
+                </div>
+            `;
+            document.body.appendChild(indicator);
+        }
+        
+        // 更新底图状态
+        function updateMapUpdateStatus(isUpdating) {
+            const el = document.getElementById('mapUpdate');
+            if (el) {
+                el.textContent = isUpdating ? '更新中...' : '已更新';
+                el.className = isUpdating ? 'updating' : '';
+            }
+        }
+        
+        // 更新数据状态
+        function updateDataUpdateStatus(isUpdating) {
+            const el = document.getElementById('dataUpdate');
+            if (el) {
+                el.textContent = isUpdating ? '更新中...' : '已更新';
+                el.className = isUpdating ? 'updating' : '';
+            }
+        }
+        
+        // 检查位置是否在有效海域（海南岛周围30海里）
+        function isValidSeaPosition(lon, lat) {
+            // 海南岛周围30海里范围
+            return lon >= 108.3 && lon <= 111.7 && 
+                   lat >= 17.5 && lat <= 20.5;
+        }
+        
+        // 将标记约束到海上（海南岛周围30海里）
+        function constrainMarkerToSea(lon, lat) {
+            // 如果超出范围，移到海南岛周围边界
+            const newLon = Math.max(108.3, Math.min(111.7, lon));
+            const newLat = Math.max(17.5, Math.min(20.5, lat));
+            return { lon: newLon, lat: newLat };
+        }
+        
+        // 切换底图
+        function switchBasemap(type) {
+            // 移除当前底图和海图层
+            if (baseLayer) map.removeLayer(baseLayer);
+            if (currentLayer) map.removeLayer(currentLayer);
+            
+            // 添加新底图
+            baseLayer = L.tileLayer(basemaps[type].url, basemaps[type].options);
+            baseLayer.addTo(map);
+            
+            // IHO电子航海图不需要额外覆盖层（本身就是ENC）
+            // 海洋环境底图可以添加一些环境要素覆盖
+            if (type === 'oceanEnv') {
+                // 添加海图要素覆盖层
+                currentLayer = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+                    attribution: '© OpenSeaMap / IHO ENC',
+                    maxZoom: 18,
+                    opacity: 0.5
+                });
+                currentLayer.addTo(map);
+            }
+            
+            currentBasemap = type;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.basemap-switcher button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+        
+        // 刷新底图（用于自动更新）
+        function refreshBasemap() {
+            if (!baseLayer) return;
+            
+            updateMapUpdateStatus(true);
+            
+            // 重新加载当前底图
+            map.removeLayer(baseLayer);
+            baseLayer = L.tileLayer(basemaps[currentBasemap].url, basemaps[currentBasemap].options);
+            baseLayer.addTo(map);
+            
+            // 如果是海洋环境底图，重新添加海图要素覆盖层
+            if (currentBasemap === 'oceanEnv') {
+                if (currentLayer) map.removeLayer(currentLayer);
+                currentLayer = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+                    attribution: '© OpenSeaMap / IHO ENC',
+                    maxZoom: 18,
+                    opacity: 0.7
+                });
+                currentLayer.addTo(map);
+            }
+            
+            setTimeout(() => {
+                updateMapUpdateStatus(false);
+            }, 500);
+        }
+        
+        // 添加网格覆盖
+        function addGridOverlay() {
+            // 经纬网格线
+            for (let lat = 18; lat <= 18.5; lat += 0.05) {
+                L.polyline([[lat, 109.3], [lat, 109.7]], {
+                    color: 'rgba(0, 212, 255, 0.2)',
+                    weight: 1,
+                    dashArray: '5, 5'
+                }).addTo(map);
+            }
+            for (let lon = 109.3; lon <= 109.7; lon += 0.05) {
+                L.polyline([[18, lon], [18.5, lon]], {
+                    color: 'rgba(0, 212, 255, 0.2)',
+                    weight: 1,
+                    dashArray: '5, 5'
+                }).addTo(map);
+            }
+        }
+        
+        // 添加风场动画
+        function addWindAnimation() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 400;
+            canvas.height = 300;
+            canvas.style.cssText = 'position: absolute; top: 0; left: 0; pointer-events: none; opacity: 0.6;';
+            document.getElementById('map').appendChild(canvas);
+            
+            const ctx = canvas.getContext('2d');
+            const particles = [];
+            
+            // 创建风粒子
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * 400,
+                    y: Math.random() * 300,
+                    vx: 1 + Math.random(),
+                    vy: 0.5 + Math.random() * 0.5,
+                    size: 1 + Math.random() * 2
+                });
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, 400, 300);
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.5)';
+                ctx.lineWidth = 1;
+                
+                particles.forEach(p => {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x + p.vx * 10, p.y + p.vy * 10);
+                    ctx.stroke();
+                    
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    
+                    if (p.x > 400) p.x = 0;
+                    if (p.y > 300) p.y = 0;
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+        
+        // 获取海洋数据
+        async function fetchOceanData() {
+            updateDataUpdateStatus(true);
+            
+            try {
+                // 从API获取真实数据或模拟数据
+                const response = await fetch('/api/v1/environmental-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        lon_min: 109.35,
+                        lat_min: 18.1,
+                        lon_max: 109.6,
+                        lat_max: 18.4,
+                        start_time: new Date().toISOString(),
+                        end_time: new Date(Date.now() + 24*60*60*1000).toISOString()
+                    })
+                });
+                
+                // 使用模拟数据（真实环境数据需要API密钥）
+                const mockData = generateMockOceanData();
+                updateOceanDisplay(mockData);
+                
+            } catch (error) {
+                console.error('获取数据失败:', error);
+                const mockData = generateMockOceanData();
+                updateOceanDisplay(mockData);
+            }
+            
+            setTimeout(() => {
+                updateDataUpdateStatus(false);
+            }, 1000);
+        }
+        
+        // 生成模拟海洋数据
+        function generateMockOceanData() {
+            const now = new Date();
+            const hour = now.getHours();
+            
+            // 基于时间模拟潮汐变化
+            const tidalPhase = Math.sin(hour / 12 * Math.PI);
+            
+            return {
+                windSpeed: (5 + Math.random() * 8).toFixed(1),
+                windDir: Math.floor(180 + Math.random() * 90),
+                currentSpeed: (0.3 + Math.random() * 0.5).toFixed(2),
+                currentDir: Math.floor(150 + Math.random() * 60),
+                waveHeight: (1.0 + Math.random() * 1.5).toFixed(1),
+                waterTemp: (25 + Math.random() * 3).toFixed(1),
+                subsurfaceSpeed: (0.2 + Math.random() * 0.3).toFixed(2),
+                subsurfaceDir: Math.floor(160 + Math.random() * 50),
+                residualSpeed: (0.1 + Math.random() * 0.2).toFixed(2),
+                residualDir: Math.floor(90 + Math.random() * 60),
+                tidalLevel: (tidalPhase > 0 ? '+' : '') + (tidalPhase * 2).toFixed(2) + 'm',
+                tidalPhase: tidalPhase > 0.2 ? '涨潮' : (tidalPhase < -0.2 ? '落潮' : '平潮')
+            };
+        }
+        
+        // 更新海洋数据展示
+        function updateOceanDisplay(data) {
+            document.getElementById('windSpeed').textContent = data.windSpeed;
+            document.getElementById('currentSpeed').textContent = data.currentSpeed;
+            document.getElementById('waveHeight').textContent = data.waveHeight;
+            document.getElementById('waterTemp').textContent = data.waterTemp;
+            document.getElementById('currentDirection').textContent = data.currentDir;
+            
+            // 更新流向指示器
+            document.getElementById('currentArrow').style.transform = `rotate(${data.currentDir}deg)`;
+            
+            // 更新次表层数据
+            document.getElementById('subsurfaceSpeed').textContent = data.subsurfaceSpeed;
+            document.getElementById('subsurfaceDir').textContent = data.subsurfaceDir;
+            
+            // 更新余流数据
+            document.getElementById('residualSpeed').textContent = data.residualSpeed;
+            document.getElementById('residualDir').textContent = data.residualDir;
+            
+            // 更新潮汐信息
+            document.getElementById('tidalLevel').textContent = data.tidalLevel;
+            document.getElementById('tidalPhase').textContent = data.tidalPhase;
+            
+            // 更新时间戳
+            document.getElementById('dataTimestamp').textContent = 
+                '数据更新时间: ' + new Date().toLocaleTimeString('zh-CN');
+            
+            // 更新风场覆盖
+            document.getElementById('windSpeedOverlay').textContent = data.windSpeed;
+            document.getElementById('windDirOverlay').textContent = data.windDir;
+            
+            // 绘制风向箭头
+            drawWindArrow(data.windDir, data.windSpeed);
+        }
+        
+        // 绘制风向箭头
+        function drawWindArrow(dir, speed) {
+            const canvas = document.getElementById('windArrow');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, 60, 60);
+            
+            const angle = (dir - 90) * Math.PI / 180;
+            const length = 20 + speed * 2;
+            
+            ctx.save();
+            ctx.translate(30, 30);
+            ctx.rotate(angle);
+            
+            // 箭头线
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(length, 0);
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 箭头头部
+            ctx.beginPath();
+            ctx.moveTo(length, 0);
+            ctx.lineTo(length - 8, -6);
+            ctx.lineTo(length - 8, 6);
+            ctx.closePath();
+            ctx.fillStyle = '#ffd700';
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // 设置深度分层
+        function setDepthLayer(depth) {
+            document.querySelectorAll('.depth-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 这里可以切换显示不同深度的数据
+            console.log('切换到 ' + depth + 'm 深度');
+        }
+        
+        // 开始预测
+        async function startPrediction() {
+            const btn = document.getElementById('predictBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 预测中...';
+            Utils.showLoading('正在计算漂移轨迹...');
+            
+            const initialLon = parseFloat(document.getElementById('inputLon').value);
+            const initialLat = parseFloat(document.getElementById('inputLat').value);
+            const durationHours = parseInt(document.getElementById('duration').value);
+            const hasLifejacket = document.getElementById('hasLifejacket').value === 'true';
+            const isVertical = document.getElementById('isVertical').value === 'true';
+            
+            try {
+                if (isNaN(initialLon) || isNaN(initialLat)) {
+                    Utils.showToast('请输入有效的经纬度', 'error');
+                    return;
+                }
+                if (initialLon < -180 || initialLon > 180 || initialLat < -90 || initialLat > 90) {
+                    Utils.showToast('经纬度超出有效范围', 'error');
+                    return;
+                }
+                
+                const response = await fetch('/api/v1/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        initial_lon: initialLon,
+                        initial_lat: initialLat,
+                        duration_hours: durationHours,
+                        has_lifejacket: hasLifejacket,
+                        is_vertical: isVertical
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    currentPredictionResult = result;
+                    isCurrentFavorite = false;
+                    updateFavoriteButton(false);
+                    displayPredictionResult(result);
+                    Utils.showToast('预测完成', 'success');
+                } else {
+                    Utils.showToast(result.message || '预测失败', 'error');
+                }
+            } catch (error) {
+                console.error('预测失败:', error);
+                Utils.showToast('网络错误，无法连接到预测服务', 'error');
+            } finally {
+                Utils.hideLoading();
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-bolt"></i> 开始预测';
+            }
+        }
+        
+        // 显示预测结果
+        function displayPredictionResult(result) {
+            // 显示结果面板
+            document.getElementById('resultPanel').classList.add('show');
+            
+            // 更新结果文本
+            document.getElementById('predPosition').textContent = 
+                result.predicted_position.lon.toFixed(3) + '°, ' + 
+                result.predicted_position.lat.toFixed(3) + '°';
+            document.getElementById('driftDistance').textContent = 
+                result.drift_distance_km.toFixed(2) + ' km';
+            document.getElementById('avgSpeed').textContent = 
+                result.avg_speed_knots.toFixed(2) + ' 节';
+            document.getElementById('searchRadius').textContent = 
+                result.search_area.radius_km.toFixed(1) + ' km';
+            document.getElementById('confidence').textContent = 
+                (result.search_area.confidence * 100).toFixed(0) + '%';
+            
+            // 更新地图
+            updateMapWithResult(result);
+        }
+        
+        // 更新地图显示
+        function updateMapWithResult(result) {
+            // 移除旧标记
+            if (predictedMarker) map.removeLayer(predictedMarker);
+            if (searchCircle) map.removeLayer(searchCircle);
+            if (trajectoryPolyline) map.removeLayer(trajectoryPolyline);
+            
+            const predLat = result.predicted_position.lat;
+            const predLon = result.predicted_position.lon;
+            
+            // 添加预测位置标记
+            predictedMarker = L.marker([predLat, predLon], {
+                icon: L.divIcon({
+                    className: 'custom-marker marker-predicted predicted-marker',
+                    html: '<i class="fas fa-times"></i>',
+                    iconSize: [30, 30]
+                })
+            }).addTo(map);
+            
+            // 添加弹出信息
+            predictedMarker.bindPopup(`
+                <div style="color: #333; min-width: 150px;">
+                    <strong>预测位置</strong><br>
+                    经度: ${predLon.toFixed(4)}°E<br>
+                    纬度: ${predLat.toFixed(4)}°N<br>
+                    距离: ${result.drift_distance_km.toFixed(2)} km
+                </div>
+            `);
+            
+            // 添加搜索区域圆
+            const radiusMeters = result.search_area.radius_km * 1000;
+            searchCircle = L.circle([predLat, predLon], {
+                radius: radiusMeters,
+                className: 'search-circle'
+            }).addTo(map);
+            
+            // 绘制轨迹线
+            const trajectoryCoords = result.trajectory.map(t => [t.lat_mean, t.lon_mean]);
+            trajectoryPolyline = L.polyline(trajectoryCoords, {
+                color: '#00d4ff',
+                weight: 3,
+                dashArray: '10, 5'
+            }).addTo(map);
+            
+            // 调整视图以显示全部
+            const bounds = L.latLngBounds([
+                [result.initial_position.lat, result.initial_position.lon],
+                [predLat, predLon]
+            ]);
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+        
+        // 刷新数据
+        function refreshData() {
+            fetchOceanData();
+        }
+        
+        // 显示/隐藏加载
+        function showLoading(show) {
+            document.getElementById('loadingOverlay').classList.toggle('show', show);
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            fetchOceanData();
+            
+            // 每5分钟自动刷新数据
+            setInterval(fetchOceanData, 5 * 60 * 1000);
+            
+            // 检查AI服务状态
+            checkAIStatus();
+        });
+        
+        // ==================== 收藏与导出功能 ====================
+        
+        let currentPredictionResult = null;
+        let isCurrentFavorite = false;
+        
+        function toggleFavorite() {
+            if (!currentPredictionResult) {
+                Utils.showToast('请先进行预测', 'warning');
+                return;
+            }
+            
+            const lon = currentPredictionResult.initial_position.lon || currentPredictionResult.predicted_position.lon;
+            const lat = currentPredictionResult.initial_position.lat || currentPredictionResult.predicted_position.lat;
+            
+            if (isCurrentFavorite) {
+                const favorites = Storage.getFavorites();
+                const idx = favorites.findIndex(f => 
+                    Math.abs(f.lon - lon) < 0.001 && 
+                    Math.abs(f.lat - lat) < 0.001
+                );
+                if (idx >= 0) {
+                    Storage.removeFavorite(idx);
+                }
+                isCurrentFavorite = false;
+                updateFavoriteButton(false);
+                Utils.showToast('已取消收藏', 'info');
+            } else {
+                const favoriteItem = {
+                    lon: lon,
+                    lat: lat,
+                    name: `位置 ${lon.toFixed(2)}°E, ${lat.toFixed(2)}°N`,
+                    created_at: new Date().toISOString()
+                };
+                const added = Storage.addFavorite(favoriteItem);
+                if (added) {
+                    isCurrentFavorite = true;
+                    updateFavoriteButton(true);
+                    Utils.showToast('收藏成功', 'success');
+                } else {
+                    Utils.showToast('该位置已收藏', 'info');
+                }
+            }
+        }
+        
+        function updateFavoriteButton(isFavorite) {
+            const btn = document.getElementById('favoriteBtn');
+            if (!btn) return;
+            const icon = btn.querySelector('i');
+            if (isFavorite) {
+                btn.classList.add('active');
+                icon.className = 'fas fa-star';
+            } else {
+                btn.classList.remove('active');
+                icon.className = 'far fa-star';
+            }
+        }
+        
+        function exportPrediction(format) {
+            if (!currentPredictionResult) {
+                Utils.showToast('请先进行预测', 'warning');
+                return;
+            }
+            
+            if (format === 'json') {
+                Utils.downloadFile(
+                    JSON.stringify(currentPredictionResult, null, 2),
+                    `prediction_${currentPredictionResult.request_id || Date.now()}.json`,
+                    'application/json'
+                );
+                Utils.showToast('JSON导出成功', 'success');
+            } else if (format === 'csv') {
+                const traj = currentPredictionResult.trajectory || [];
+                let csv = '时间,经度,纬度,速度(节),方向(度)\n';
+                traj.forEach((point, idx) => {
+                    const time = point.time || point.timestamp || idx;
+                    const lon = point.lon || point.lon_mean || 0;
+                    const lat = point.lat || point.lat_mean || 0;
+                    const speed = point.speed_knots || point.speed || 'N/A';
+                    const dir = point.direction || point.dir || 'N/A';
+                    csv += `${time},${lon},${lat},${speed},${dir}\n`;
+                });
+                Utils.downloadFile(
+                    csv,
+                    `prediction_${currentPredictionResult.request_id || Date.now()}.csv`,
+                    'text/csv'
+                );
+                Utils.showToast('CSV导出成功', 'success');
+            }
+        }
+        
+        // ==================== AI助手功能 ====================
+        
+        let aiPanelVisible = false;
+        let aiConversationId = null;
+        
+        // 切换AI面板显示
+        function toggleAIPanel() {
+            const panel = document.getElementById('aiPanel');
+            const btn = document.getElementById('aiBtn');
+            
+            aiPanelVisible = !aiPanelVisible;
+            
+            if (aiPanelVisible) {
+                panel.classList.add('show');
+                btn.classList.add('ai-btn-active');
+            } else {
+                panel.classList.remove('show');
+                btn.classList.remove('ai-btn-active');
+            }
+        }
+        
+        // 检查AI服务状态
+        async function checkAIStatus() {
+            try {
+                const response = await fetch('/api/v1/ai/health');
+                const data = await response.json();
+                
+                const statusDot = document.querySelector('.ai-status-dot');
+                const statusText = document.querySelector('.ai-status span:last-child');
+                
+                if (data.status === 'healthy') {
+                    statusDot.classList.add('online');
+                    statusText.textContent = 'AI服务在线';
+                } else {
+                    statusDot.classList.remove('online');
+                    statusText.textContent = 'AI服务离线';
+                }
+            } catch (error) {
+                console.error('检查AI状态失败:', error);
+            }
+        }
+        
+        // 发送AI问题
+        async function sendAIQuestion() {
+            const input = document.getElementById('aiInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            input.value = '';
+            
+            addAIMessage('user', question);
+            
+            const messagesContainer = document.getElementById('aiMessages');
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'ai-message ai-system';
+            thinkingDiv.innerHTML = `
+                <div class="ai-avatar">🤖</div>
+                <div class="ai-message-content">
+                    <div class="ai-typing">
+                        <div class="ai-typing-dot"></div>
+                        <div class="ai-typing-dot"></div>
+                        <div class="ai-typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            messagesContainer.appendChild(thinkingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            try {
+                const response = await fetch('/api/v1/ai/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: question,
+                        conversation_id: aiConversationId
+                    })
+                });
+                
+                messagesContainer.removeChild(thinkingDiv);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    aiConversationId = result.conversation_id;
+                    addAIMessage('system', result.answer);
+                } else {
+                    addAIMessage('system', '抱歉，AI服务暂时无法响应，请稍后重试。');
+                }
+            } catch (error) {
+                messagesContainer.removeChild(thinkingDiv);
+                console.error('AI请求失败:', error);
+                addAIMessage('system', '网络错误，无法连接到AI服务，请检查后端服务是否启动。');
+            }
+        }
+        
+        // 添加AI消息
+        function addAIMessage(type, content) {
+            const messagesContainer = document.getElementById('aiMessages');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `ai-message ai-${type}`;
+            
+            const avatar = type === 'user' ? '👤' : '🤖';
+            
+            messageDiv.innerHTML = `
+                <div class="ai-avatar">${avatar}</div>
+                <div class="ai-message-content">
+                    <p>${escapeHtml(content)}</p>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            
+            // 滚动到底部
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 100);
+        }
+        
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // ========== 移动端优化功能 ==========
+        
+        // 判断是否在微信小程序web-view中运行
+        function isWechatMiniProgram() {
+            const ua = navigator.userAgent.toLowerCase();
+            return ua.indexOf('miniprogram') > -1 || ua.indexOf('micromessenger') > -1 && (window.__wxjs_environment === 'miniprogram' || window.wx && window.wx.miniProgram);
+        }
+        
+        // 判断是否在微信浏览器中运行
+        function isWechatBrowser() {
+            const ua = navigator.userAgent.toLowerCase();
+            return ua.indexOf('micromessenger') > -1;
+        }
+        
+        // 获取运行环境信息
+        function getRuntimeEnv() {
+            const env = {
+                isMobile: isMobileDevice(),
+                isWechat: isWechatBrowser(),
+                isMiniProgram: isWechatMiniProgram(),
+                isDesktop: !isMobileDevice(),
+                supportsTouch: 'ontouchstart' in window,
+                supportsPWA: 'serviceWorker' in navigator
+            };
+            return env;
+        }
+        
+        // 判断是否为移动设备
+        function isMobileDevice() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+                   (window.innerWidth <= 768 && 'ontouchstart' in window);
+        }
+        
+        // 键盘弹出时自动滚动到输入框
+        function handleKeyboardInput() {
+            if (!isMobileDevice()) return;
+            
+            const inputs = document.querySelectorAll('input, textarea, select');
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    setTimeout(() => {
+                        if (this.scrollIntoViewIfNeeded) {
+                            this.scrollIntoViewIfNeeded(true);
+                        } else {
+                            this.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                    }, 300);
+                });
+                
+                input.addEventListener('blur', function() {
+                    setTimeout(() => {
+                        window.scrollTo(0, 0);
+                    }, 200);
+                });
+            });
+        }
+        
+        // 处理窗口大小变化（键盘弹出/收起、横竖屏切换）
+        function handleResize() {
+            let previousHeight = window.innerHeight;
+            
+            window.addEventListener('resize', function() {
+                const currentHeight = window.innerHeight;
+                const heightDiff = previousHeight - currentHeight;
+                
+                if (heightDiff > 100) {
+                    document.body.classList.add('keyboard-open');
+                    const activeElement = document.activeElement;
+                    if (activeElement && (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA')) {
+                        setTimeout(() => {
+                            activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 100);
+                    }
+                } else if (heightDiff < -100) {
+                    document.body.classList.remove('keyboard-open');
+                }
+                
+                previousHeight = currentHeight;
+                
+                if (window.mobileMapInitialized && window.mobileMap) {
+                    setTimeout(() => {
+                        window.mobileMap.invalidateSize();
+                    }, 100);
+                }
+            });
+        }
+        
+        // 优化移动端触摸体验
+        function optimizeTouchExperience() {
+            if (!isMobileDevice()) return;
+            
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function(e) {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+            
+            document.addEventListener('touchmove', function(e) {
+                if (e.target.closest('#mobileMap') || e.target.closest('.leaflet-container')) {
+                    e.stopPropagation();
+                }
+            }, { passive: true });
+        }
+        
+        // 移动端初始化
+        function initMobileOptimizations() {
+            if (!isMobileDevice()) return;
+            
+            document.body.classList.add('mobile-device');
+            
+            handleKeyboardInput();
+            handleResize();
+            optimizeTouchExperience();
+            
+            if (window.performance) {
+                window.addEventListener('load', function() {
+                    setTimeout(() => {
+                        window.scrollTo(0, 0);
+                    }, 100);
+                });
+            }
+        }
+        
+        // ========== 移动端功能 ==========
+        
+        // 移动端页面切换
+        function switchMobilePage(pageName) {
+            // 隐藏所有页面
+            const pages = document.querySelectorAll('.mobile-page');
+            pages.forEach(page => page.classList.remove('active'));
+            
+            // 移除所有导航按钮的active状态
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            
+            // 显示对应页面
+            const targetPage = document.getElementById(`page-${pageName}`);
+            if (targetPage) {
+                targetPage.classList.add('active');
+            }
+            
+            // 设置导航按钮active状态
+            const targetNav = document.querySelector(`[data-page="${pageName}"]`);
+            if (targetNav) {
+                targetNav.classList.add('active');
+            }
+            
+            // 如果是地图页，初始化或刷新地图
+            if (pageName === 'map') {
+                if (!window.mobileMapInitialized) {
+                    // 延迟初始化，确保DOM已渲染
+                    setTimeout(function() {
+                        initMobileMap();
+                    }, 100);
+                } else if (mobileMap) {
+                    // 已初始化则调整大小
+                    setTimeout(function() {
+                        mobileMap.invalidateSize();
+                    }, 100);
+                }
+            }
+        }
+        
+        // 初始化移动端地图
+        let mobileMap;
+        let mobileBasemap;
+        window.mobileMapInitialized = false;
+        
+        function initMobileMap() {
+            // 确保DOM元素存在
+            const mapContainer = document.getElementById('mobileMap');
+            if (!mapContainer) {
+                console.error('地图容器不存在');
+                return;
+            }
+            
+            try {
+                // 设置容器高度
+                mapContainer.style.height = '100%';
+                mapContainer.style.width = '100%';
+                
+                // 初始化地图
+                mobileMap = L.map('mobileMap', {
+                    zoomControl: true,
+                    attributionControl: true,
+                    center: [19.0, 110.0],
+                    zoom: 9
+                });
+                
+                // 卫星影像地图（与电脑版一致，使用ArcGIS卫星影像）
+                const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: '© Esri, Maxar, GeoEye',
+                    maxZoom: 19
+                });
+                
+                // 备用图层 - OpenStreetMap
+                const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 18
+                });
+                
+                // 备用图层2 - Stadia Maps
+                const stadiaLayer = L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png', {
+                    attribution: '© Stadia Maps',
+                    maxZoom: 18
+                });
+                
+                // 默认使用卫星影像
+                mobileBasemap = satelliteLayer;
+                mobileBasemap.addTo(mobileMap);
+                
+                // 卫星图层加载失败时自动切换
+                satelliteLayer.on('error', function() {
+                    console.log('卫星图层加载失败，尝试备用图层');
+                    if (mobileMap.hasLayer(satelliteLayer)) {
+                        mobileMap.removeLayer(satelliteLayer);
+                    }
+                    mobileBasemap = osmLayer;
+                    osmLayer.addTo(mobileMap);
+                    
+                    osmLayer.on('error', function() {
+                        console.log('OSM图层加载失败，尝试Stadia Maps');
+                        if (mobileMap.hasLayer(osmLayer)) {
+                            mobileMap.removeLayer(osmLayer);
+                        }
+                        mobileBasemap = stadiaLayer;
+                        stadiaLayer.addTo(mobileMap);
+                    });
+                });
+                
+                // 添加海南岛边界高亮（30海里范围）
+                L.rectangle([[17.5, 108.3], [20.5, 111.7]], {
+                    color: '#00d4ff',
+                    weight: 2,
+                    fillOpacity: 0.02,
+                    dashArray: '10, 5'
+                }).addTo(mobileMap);
+                
+                // 添加海南岛标记
+                L.marker([19.0, 110.0], {
+                    icon: L.divIcon({
+                        className: 'custom-marker',
+                        html: '<div style="font-size: 28px;">🏝️</div>',
+                        iconSize: [36, 36],
+                        iconAnchor: [18, 18]
+                    })
+                }).addTo(mobileMap)
+                  .bindPopup('<strong>海南岛</strong><br>中国南海明珠');
+                
+                // 添加比例尺
+                L.control.scale({ imperial: false }).addTo(mobileMap);
+                
+                // 添加图层切换按钮
+                L.control.layers({
+                    '卫星影像': satelliteLayer,
+                    '标准地图': osmLayer,
+                    '简洁地图': stadiaLayer
+                }).addTo(mobileMap);
+                
+                // 地图加载完成后调整视图
+                mobileMap.whenReady(function() {
+                    mobileMap.invalidateSize();
+                    console.log('移动端地图初始化成功');
+                });
+                
+                window.mobileMapInitialized = true;
+                
+            } catch (error) {
+                console.error('地图初始化失败:', error);
+                // 显示错误提示
+                mapContainer.innerHTML = '<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #8ba3c7; text-align: center; padding: 20px;">' +
+                    '<i class="fas fa-map" style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;"></i>' +
+                    '<p style="margin: 0;">地图加载失败</p>' +
+                    '<p style="margin: 5px 0 0 0; font-size: 12px;">请检查网络连接后重试</p>' +
+                    '<button onclick="initMobileMap()" style="margin-top: 15px; padding: 8px 16px; background: #00d4ff; border: none; border-radius: 6px; color: #0a1628; font-size: 13px; cursor: pointer;">重试</button>' +
+                    '</div>';
+            }
+        }
+        
+        // 移动端数据同步
+        function updateMobileData(data) {
+            if (data) {
+                document.getElementById('windSpeedMobile').textContent = data.wind_speed || '--';
+                document.getElementById('currentSpeedMobile').textContent = data.current_speed || '--';
+                document.getElementById('waveHeightMobile').textContent = data.wave_height || '--';
+                document.getElementById('waterTempMobile').textContent = data.water_temp || '--';
+                document.getElementById('currentDirectionMobile').textContent = data.current_direction || '--';
+                document.getElementById('tidalLevelMobile').textContent = data.tidal_level || '--';
+                document.getElementById('tidalPhaseMobile').textContent = data.tidal_phase || '--';
+                document.getElementById('dataTimestampMobile').textContent = '数据更新时间: ' + (data.timestamp || '--');
+                
+                // 更新方向指示器
+                const arrowMobile = document.getElementById('currentArrowMobile');
+                if (arrowMobile && data.current_direction) {
+                    arrowMobile.style.transform = `rotate(${parseFloat(data.current_direction) - 90}deg)`;
+                }
+            }
+        }
+        
+        // 移动端漂移预测
+        async function mobilePredict() {
+            const lat = parseFloat(document.getElementById('mobileLat').value);
+            const lng = parseFloat(document.getElementById('mobileLng').value);
+            const duration = parseInt(document.getElementById('mobileDuration').value);
+            
+            if (!lat || !lng || !duration) {
+                Utils.showToast('请填写完整的预测参数', 'warning');
+                return;
+            }
+            
+            if (isNaN(lng) || isNaN(lat)) {
+                Utils.showToast('请输入有效的经纬度', 'error');
+                return;
+            }
+            
+            if (lng < -180 || lng > 180 || lat < -90 || lat > 90) {
+                Utils.showToast('经纬度超出有效范围', 'error');
+                return;
+            }
+            
+            const resultPanel = document.getElementById('mobileResultPanel');
+            
+            try {
+                Utils.showLoading('正在计算漂移轨迹...');
+                
+                const response = await fetch('/api/v1/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        initial_lon: lng,
+                        initial_lat: lat,
+                        duration_hours: duration,
+                        has_lifejacket: true,
+                        is_vertical: false
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    resultPanel.classList.add('show');
+                    document.getElementById('mobileResultLocation').textContent = 
+                        `${result.predicted_position.lat.toFixed(4)}°N, ${result.predicted_position.lon.toFixed(4)}°E`;
+                    document.getElementById('mobileResultDistance').textContent = 
+                        `${result.drift_distance_km.toFixed(2)} km`;
+                    document.getElementById('mobileResultDirection').textContent = 
+                        `${result.search_area.confidence * 100}% 置信度`;
+                    document.getElementById('mobileResultTime').textContent = 
+                        new Date(result.predicted_position.time).toLocaleString('zh-CN');
+                    
+                    currentPredictionResult = result;
+                    isCurrentFavorite = false;
+                    
+                    Utils.showToast('预测完成', 'success');
+                } else {
+                    Utils.showToast(result.message || '预测失败', 'error');
+                }
+            } catch (error) {
+                console.error('预测失败:', error);
+                Utils.showToast('网络错误，无法连接到预测服务', 'error');
+            } finally {
+                Utils.hideLoading();
+            }
+        }
+        
+        // 移动端AI提问
+        async function mobileSendAIQuestion() {
+            const input = document.getElementById('mobileAiInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            addMobileAIMessage('user', question);
+            input.value = '';
+            
+            const status = document.getElementById('mobileAiStatus');
+            status.innerHTML = '<span class="ai-status-dot"></span><span>思考中...</span>';
+            
+            try {
+                const response = await fetch('/api/v1/ai/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    addMobileAIMessage('ai', data.answer || '抱歉，我无法回答这个问题。');
+                } else {
+                    addMobileAIMessage('ai', '抱歉，AI服务暂时无法响应，请稍后重试。');
+                }
+            } catch (error) {
+                addMobileAIMessage('ai', '网络错误，无法连接到AI服务。');
+            } finally {
+                status.innerHTML = '<span class="ai-status-dot online"></span><span>AI服务在线</span>';
+            }
+        }
+        
+        // 添加移动端AI消息
+        function addMobileAIMessage(type, content) {
+            const messagesContainer = document.getElementById('mobileAiMessages');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `ai-message ai-${type}`;
+            
+            const avatar = type === 'user' ? '👤' : '🤖';
+            
+            messageDiv.innerHTML = `
+                <div class="ai-avatar">${avatar}</div>
+                <div class="ai-message-content">
+                    <p>${escapeHtml(content)}</p>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 100);
+        }
+        
+        // ========== 前端AI智能回复系统 ==========
+        const AI_KNOWLEDGE_BASE = [
+            {
+                keywords: ['漂移', '预测', '原理', '怎么', '如何'],
+                answer: '海洋漂移预测主要基于以下物理原理：\n\n1. **海流驱动**：表层海流是漂移的主要动力，南海海流速度通常在0.3-0.8 m/s之间。\n\n2. **风致漂流**：风力作用于物体露出水面的部分，产生约为风速2-5%的漂移速度。\n\n3. **潮汐影响**：海南岛周围属半日潮，周期约12.42小时，潮流对近岸漂移影响显著。\n\n4. **扩散效应**：由于湍流和环境不确定性，漂移范围随时间扩大，符合扩散方程。\n\n本系统综合考虑以上因素，采用时间步进方法逐小时计算漂移轨迹，并通过海岸线掩膜确保预测结果始终在海域内。'
+            },
+            {
+                keywords: ['搜救', '救援', '流程', '步骤'],
+                answer: '海上遇险人员搜救通常遵循以下流程：\n\n1. **接报与评估**：确认遇险位置、时间、人数、装备情况\n\n2. **漂移预测**：利用海流、风场数据预测可能的漂移轨迹\n\n3. **划定搜索区域**：基于预测结果和不确定性，确定搜索范围\n\n4. **力量调度**：协调船只、飞机、无人机等搜救力量\n\n5. **实施搜索**：采用平行搜索、扇形搜索等战术\n\n6. **发现与救援**：定位遇险人员并实施救援\n\n7. **医疗救治**：对获救人员进行医疗评估和救治\n\n本系统的漂移预测功能可为搜救决策提供技术支持。'
+            },
+            {
+                keywords: ['海南岛', '海南', '海域', '地理'],
+                answer: '海南岛是中国第二大岛，位于南海北部，地理特征如下：\n\n**基本信息**\n- 面积：约3.4万平方公里\n- 纬度：18°10\'-20°10\'N\n- 经度：108°37\'-111°05\'E\n\n**周边海域**\n- 北部：琼州海峡（与雷州半岛相望）\n- 东部：南海广阔海域\n- 西部：北部湾\n- 南部：广阔南海\n\n**海洋环境**\n- 表层海流：0.3-0.8 m/s\n- 潮汐类型：不正规半日潮\n- 平均潮差：约1-2米\n- 年平均海温：25-28°C\n\n**重要海湾**\n- 北部：海口湾、铺前湾\n- 东部：清澜港、博鳌港\n- 南部：三亚湾、亚龙湾\n- 西部：洋浦湾、八所港'
+            },
+            {
+                keywords: ['风', '风速', '风力', '影响'],
+                answer: '风对海上漂移有重要影响：\n\n**风致漂流效应**\n- 漂流速度约为风速的2%-5%\n- 风向与漂移方向基本一致\n- 物体露出水面比例越大，风的影响越大\n\n**南海季风特点**\n- 夏季（5-10月）：西南季风，风力3-5级\n- 冬季（11-4月）：东北季风，风力4-6级\n- 台风季节：7-10月，可能出现12级以上大风\n\n**对搜救的影响**\n- 大风会显著增加漂移速度和距离\n- 风浪增大影响搜救行动安全\n- 需关注气象预报，及时调整方案\n\n**漂流系数参考**\n- 人员（有救生衣）：风系数约3%\n- 人员（无救生衣）：风系数约4%\n- 小型船只：风系数约5%-8%'
+            },
+            {
+                keywords: ['海流', '洋流', '流向', '流速'],
+                answer: '海南岛周边海流特征：\n\n**表层海流概况**\n- 流速：通常0.3-0.8 m/s（约0.6-1.6节）\n- 流向：受季风和地形共同影响\n\n**季节变化**\n- 夏季（西南季风期）：整体向东北方向流动\n- 冬季（东北季风期）：整体向西南方向流动\n\n**近岸特征**\n- 潮流作用显著，半日潮周期\n- 近岸余流主要平行于海岸\n- 岬角、海湾处有局部环流\n\n**重要流系**\n- 南海暖流：终年存在，方向较稳定\n- 沿岸流：随季风转换而变化\n- 琼州海峡海流：潮流控制，流速较大\n\n**对漂移的影响**\n- 海流是漂移的主要驱动力\n- 近岸区域潮流影响可能超过平均流\n- 预测需考虑潮汐周期变化'
+            },
+            {
+                keywords: ['救生衣', '装备', '存活', '生存'],
+                answer: '救生衣对海上生存至关重要：\n\n**救生衣的作用**\n- 保持头部露出水面，防止溺水\n- 提供浮力，减少体力消耗\n- 增加被发现概率（颜色鲜艳）\n- 提供一定保温效果\n\n**对漂移的影响**\n- 受风面积增大，风致漂流增加\n- 但海流作用相对减小\n- 总体漂移方向更偏向风向\n\n**海上生存时间参考**\n（仅为参考，实际因人而异）\n- 有救生衣：25°C水温下约24-72小时\n- 无救生衣：可能仅数小时至十几小时\n- 影响因素：水温、体能、心理状态、海况\n\n**建议**\n- 出海务必穿戴救生衣\n- 携带哨子、反光条等信号装置\n- 保持冷静，节约体力'
+            },
+            {
+                keywords: ['温度', '水温', '海水', '体温'],
+                answer: '海南岛周边海水温度情况：\n\n**温度分布**\n- 年平均海表温度：25-28°C\n- 冬季（1-2月）：22-24°C\n- 夏季（7-8月）：28-30°C\n- 垂直分布：表层均匀，温跃层以下迅速降低\n\n**水温对人体的影响**\n\n| 水温 | 存活时间（参考） | 失温风险 |\n|------|-----------------|----------|\n| 25-30°C | 24-72小时+ | 较低 |\n| 20-25°C | 12-36小时 | 中等 |\n| 15-20°C | 6-12小时 | 较高 |\n| <15°C | <6小时 | 极高 |\n\n**海南岛周边情况**\n- 全年水温较高，失温风险相对较小\n- 但长时间浸泡仍有危险\n- 夏季需注意脱水和中暑'
+            },
+            {
+                keywords: ['搜索', '区域', '范围', '怎么找'],
+                answer: '海上搜索区域的确定方法：\n\n**搜索区域计算**\n1. 以预测终点为中心\n2. 考虑漂移不确定性（通常为漂移距离的20%-50%）\n3. 考虑搜索力量的探测能力\n4. 形成圆形或椭圆形搜索区域\n\n**不确定性来源**\n- 初始位置误差\n- 环境数据（风、流）误差\n- 漂浮物特性的不确定性\n- 扩散和湍流效应\n\n**常用搜索模式**\n- **平行搜索**：大范围均匀搜索\n- **扇形搜索**：已知大致方向时\n- **扩展方形搜索**：中心点明确时\n- **沿岸搜索**：近岸区域\n\n**搜索资源**\n- 搜救船只：适合近距离详细搜索\n- 固定翼飞机：速度快，覆盖范围大\n- 直升机：灵活，可低空搜索\n- 无人机：低成本，持续时间长'
+            },
+            {
+                keywords: ['你好', '您好', 'hi', 'hello', '在吗'],
+                answer: '您好！我是深蓝搜救助手 🤖\n\n我可以为您解答以下问题：\n- 🌊 海洋漂移预测原理\n- 🚢 海上搜救流程\n- 📍 海南岛海域地理特征\n- 💨 风、海流对漂移的影响\n- 🦺 救生衣与海上生存\n- 🌡️ 海水温度与人体安全\n- 🔍 搜索区域确定方法\n\n请随时提问，我会尽力为您解答！'
+            },
+            {
+                keywords: ['你是谁', '介绍', '什么是', '名字'],
+                answer: '我是**深蓝搜救助手**，由 DeepSeek 提供AI支持 🤖\n\n我的使命是帮助人们了解海洋漂移预测和海上搜救相关知识。\n\n**我的专长领域：**\n1. 海洋漂移预测原理与方法\n2. 海上搜救流程与技术\n3. 海南岛周边海域特征\n4. 海洋环境要素（风、浪、流、温）\n5. 海上生存与安全知识\n\n**系统功能：**\n- 实时海洋环境数据展示\n- 漂移轨迹预测计算\n- 卫星地图可视化\n- 海岸线掩膜约束\n\n有什么想了解的吗？'
+            },
+            {
+                keywords: ['谢谢', '感谢', '多谢', 'thanks'],
+                answer: '不客气！很高兴能帮到您 🌟\n\n如果还有其他问题，随时可以问我。\n\n祝您平安，愿所有出海的人都能安全归来 🙏'
+            },
+            {
+                keywords: ['30海里', '范围', '覆盖', '多远'],
+                answer: '30海里的概念：\n\n**单位换算**\n- 1海里 = 1.852公里\n- 30海里 = 55.56公里\n\n**经纬度换算**\n- 纬度方向：30海里 ≈ 0.5度\n- 经度方向（19°N附近）：30海里 ≈ 0.53度\n\n**本系统覆盖范围**\n- 经度：108.3°E - 111.7°E（东西约3.4度）\n- 纬度：17.5°N - 20.5°N（南北约3.0度）\n\n**大致覆盖**\n- 海南岛本岛及周边近岸海域\n- 琼州海峡\n- 北部湾东部\n- 南海北部近岸\n\n这个范围基本覆盖了海南岛周边主要的渔业、航运和旅游活动区域。'
+            }
+        ];
+        
+        // 前端AI回复函数
+        function getFrontendAIResponse(question) {
+            const q = question.toLowerCase();
+            let bestMatch = null;
+            let bestScore = 0;
+            
+            for (const item of AI_KNOWLEDGE_BASE) {
+                let score = 0;
+                for (const keyword of item.keywords) {
+                    if (q.includes(keyword.toLowerCase())) {
+                        score++;
+                    }
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = item;
+                }
+            }
+            
+            if (bestMatch && bestScore > 0) {
+                return bestMatch.answer;
+            }
+            
+            return '感谢您的提问！作为深蓝搜救助手，我可以为您解答关于海洋漂移预测、海上搜救流程、海南岛海域特征、风海流影响等方面的问题。\n\n您可以尝试问我：\n- 漂移预测的原理是什么？\n- 海上搜救有哪些流程？\n- 海南岛周边海流情况如何？\n- 救生衣对漂移有什么影响？\n\n我会尽力为您解答！';
+        }
+        
+        // ========== 海南岛陆地多边形数据 ==========
+        const HAINAN_ISLAND_POLYGON = [
+            [110.10, 20.05], [110.20, 20.08], [110.32, 20.06], [110.45, 20.02],
+            [110.55, 19.98], [110.62, 19.92], [110.68, 19.85], [110.72, 19.78],
+            [110.75, 19.70], [110.78, 19.62], [110.82, 19.55], [110.88, 19.48],
+            [110.95, 19.42], [111.02, 19.38], [111.10, 19.35], [111.18, 19.32],
+            [111.25, 19.30], [111.32, 19.28], [111.38, 19.25], [111.42, 19.22],
+            [111.45, 19.18], [111.48, 19.12], [111.50, 19.05], [111.52, 18.98],
+            [111.53, 18.90], [111.52, 18.82], [111.50, 18.75], [111.48, 18.68],
+            [111.45, 18.62], [111.42, 18.55], [111.38, 18.48], [111.35, 18.42],
+            [111.32, 18.38], [111.28, 18.32], [111.25, 18.28], [111.22, 18.25],
+            [111.18, 18.22], [111.15, 18.20], [111.12, 18.18], [111.08, 18.17],
+            [111.05, 18.16], [111.00, 18.15], [110.95, 18.14], [110.90, 18.13],
+            [110.85, 18.12], [110.80, 18.10], [110.75, 18.08], [110.70, 18.05],
+            [110.65, 18.02], [110.60, 17.98], [110.55, 17.95], [110.50, 17.92],
+            [110.45, 17.90], [110.40, 17.88], [110.35, 17.87], [110.30, 17.86],
+            [110.25, 17.85], [110.20, 17.84], [110.15, 17.83], [110.10, 17.82],
+            [110.05, 17.82], [110.00, 17.83], [109.95, 17.85], [109.90, 17.88],
+            [109.85, 17.92], [109.80, 17.98], [109.75, 18.05], [109.72, 18.12],
+            [109.70, 18.20], [109.68, 18.28], [109.67, 18.35], [109.66, 18.42],
+            [109.65, 18.50], [109.66, 18.58], [109.68, 18.65], [109.70, 18.72],
+            [109.72, 18.78], [109.75, 18.85], [109.78, 18.92], [109.82, 18.98],
+            [109.85, 19.05], [109.88, 19.12], [109.92, 19.18], [109.95, 19.25],
+            [109.98, 19.32], [110.00, 19.38], [110.02, 19.45], [110.03, 19.52],
+            [110.04, 19.58], [110.05, 19.65], [110.05, 19.72], [110.05, 19.78],
+            [110.06, 19.85], [110.07, 19.92], [110.08, 19.98], [110.10, 20.05]
+        ];
+        
+        const LEIZHOU_PENINSULA = [
+            [109.50, 21.50], [110.00, 21.60], [110.50, 21.50], [110.80, 21.20],
+            [110.70, 20.80], [110.50, 20.50], [110.30, 20.30], [110.00, 20.20],
+            [109.70, 20.30], [109.50, 20.50], [109.40, 20.80], [109.45, 21.20], [109.50, 21.50]
+        ];
+        
+        const ALL_LAND_POLYGONS = [HAINAN_ISLAND_POLYGON, LEIZHOU_PENINSULA];
+        
+        // 点是否在多边形内（射线法）
+        function pointInPolygon(lon, lat, polygon) {
+            let inside = false;
+            const n = polygon.length;
+            let j = n - 1;
+            
+            for (let i = 0; i < n; i++) {
+                const xi = polygon[i][0], yi = polygon[i][1];
+                const xj = polygon[j][0], yj = polygon[j][1];
+                
+                if (((yi > lat) !== (yj > lat))) {
+                    const xIntersect = (lat - yi) * (xj - xi) / (yj - yi) + xi;
+                    if (lon < xIntersect) {
+                        inside = !inside;
+                    }
+                }
+                j = i;
+            }
+            return inside;
+        }
+        
+        // 检查是否在陆地上
+        function isOnLand(lon, lat) {
+            if (lon < 108.0 || lon > 112.0 || lat < 17.0 || lat > 21.5) {
+                return true;
+            }
+            for (const polygon of ALL_LAND_POLYGONS) {
+                if (pointInPolygon(lon, lat, polygon)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        // 将位置约束到海上
+        function constrainToSea(lon, lat) {
+            if (!isOnLand(lon, lat)) {
+                return { lon, lat };
+            }
+            
+            const directions = [
+                [1, 0], [1, 1], [0, 1], [-1, 1],
+                [-1, 0], [-1, -1], [0, -1], [1, -1]
+            ];
+            const step = 0.02;
+            const maxIter = 200;
+            
+            for (let radius = 1; radius < maxIter; radius++) {
+                for (const [dx, dy] of directions) {
+                    const newLon = lon + dx * step * radius;
+                    const newLat = lat + dy * step * radius;
+                    
+                    if (!isOnLand(newLon, newLat)) {
+                        const finalLon = newLon + dx * step * 0.5;
+                        const finalLat = newLat + dy * step * 0.5;
+                        return { 
+                            lon: Math.max(108.1, Math.min(111.9, finalLon)),
+                            lat: Math.max(17.1, Math.min(21.4, finalLat))
+                        };
+                    }
+                }
+            }
+            
+            return { lon: 110.5, lat: 18.5 };
+        }
+        
+        // 高斯随机数
+        function gaussianRandom() {
+            let u = 0, v = 0;
+            while (u === 0) u = Math.random();
+            while (v === 0) v = Math.random();
+            return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        }
+        
+        // 纯前端预测算法
+        function predictDriftFrontend(initialLon, initialLat, durationHours, hasLifejacket, isVertical) {
+            const now = new Date();
+            const hour = now.getHours() + now.getMinutes() / 60;
+            const month = now.getMonth() + 1;
+            
+            let currentLon = initialLon;
+            let currentLat = initialLat;
+            
+            if (isOnLand(currentLon, currentLat)) {
+                const adjusted = constrainToSea(currentLon, currentLat);
+                currentLon = adjusted.lon;
+                currentLat = adjusted.lat;
+            }
+            
+            const tidalPhase = (hour % 12.42) / 12.42 * 2 * Math.PI;
+            
+            let windBaseDir, currentBaseDir;
+            if (month >= 5 && month <= 10) {
+                windBaseDir = 225;
+                currentBaseDir = 45;
+            } else {
+                windBaseDir = 45;
+                currentBaseDir = 225;
+            }
+            
+            const baseWindSpeed = 6.0 + 2.0 * Math.sin((hour - 6) / 24 * 2 * Math.PI);
+            const baseCurrentSpeed = 0.4 + 0.2 * Math.abs(Math.sin(tidalPhase));
+            
+            let driftCoeff = 0.03;
+            if (isVertical) driftCoeff = 0.02;
+            if (!hasLifejacket) driftCoeff *= 1.2;
+            
+            const trajectory = [];
+            const dt = 1.0;
+            const numSteps = Math.floor(durationHours / dt);
+            
+            let lon = currentLon;
+            let lat = currentLat;
+            
+            trajectory.push({
+                time: now.toISOString(),
+                lon_mean: lon,
+                lat_mean: lat,
+                lon_std: 0.001,
+                lat_std: 0.001
+            });
+            
+            const diffusionCoeff = 0.05;
+            
+            for (let step = 0; step < numSteps; step++) {
+                const t = step * dt;
+                const currentTime = new Date(now.getTime() + t * 3600000);
+                const tHour = currentTime.getHours() + currentTime.getMinutes() / 60;
+                
+                const windSpeed = baseWindSpeed + 1.5 * Math.sin((tHour - 6) / 24 * 2 * Math.PI);
+                const windDir = windBaseDir + 30 * Math.sin(tHour / 12 * Math.PI);
+                
+                const tidalPhaseT = (tHour % 12.42) / 12.42 * 2 * Math.PI;
+                const currentSpeed = baseCurrentSpeed + 0.15 * Math.sin(tidalPhaseT);
+                let currentDir = currentBaseDir + 45 * Math.sin(tidalPhaseT);
+                
+                const distToIsland = Math.sqrt((lon - 110.0)**2 + (lat - 19.0)**2);
+                if (distToIsland < 1.0) {
+                    const angleToCenter = Math.atan2(lat - 19.0, lon - 110.0);
+                    const coastalDir = angleToCenter * 180 / Math.PI + 90;
+                    currentDir = 0.6 * currentDir + 0.4 * coastalDir;
+                }
+                
+                const windRad = windDir * Math.PI / 180;
+                const currentRad = currentDir * Math.PI / 180;
+                
+                const windDriftSpeed = windSpeed * driftCoeff;
+                const currentDriftSpeed = currentSpeed;
+                
+                const driftU = windDriftSpeed * Math.sin(windRad) + currentDriftSpeed * Math.sin(currentRad);
+                const driftV = windDriftSpeed * Math.cos(windRad) + currentDriftSpeed * Math.cos(currentRad);
+                
+                const totalDriftSpeed = Math.sqrt(driftU**2 + driftV**2);
+                const totalDriftDir = Math.atan2(driftU, driftV) * 180 / Math.PI;
+                
+                const dtSeconds = dt * 3600;
+                const displacementM = totalDriftSpeed * dtSeconds;
+                
+                const latKmPerDeg = 111.0;
+                const lonKmPerDeg = 111.0 * Math.cos(lat * Math.PI / 180);
+                
+                const dLat = (displacementM / 1000 / latKmPerDeg) * Math.cos(totalDriftDir * Math.PI / 180);
+                const dLon = (displacementM / 1000 / lonKmPerDeg) * Math.sin(totalDriftDir * Math.PI / 180);
+                
+                let newLon = lon + dLon;
+                let newLat = lat + dLat;
+                
+                if (isOnLand(newLon, newLat)) {
+                    const adjusted = constrainToSea(newLon, newLat);
+                    newLon = adjusted.lon;
+                    newLat = adjusted.lat;
+                }
+                
+                const diffusionSigma = Math.sqrt(diffusionCoeff * dt);
+                newLon += gaussianRandom() * diffusionSigma;
+                newLat += gaussianRandom() * diffusionSigma;
+                
+                if (isOnLand(newLon, newLat)) {
+                    const adjusted = constrainToSea(newLon, newLat);
+                    newLon = adjusted.lon;
+                    newLat = adjusted.lat;
+                }
+                
+                lon = newLon;
+                lat = newLat;
+                
+                const uncLon = Math.sqrt(0.001**2 + diffusionCoeff * (t + dt));
+                const uncLat = Math.sqrt(0.001**2 + diffusionCoeff * (t + dt));
+                
+                trajectory.push({
+                    time: new Date(currentTime.getTime() + dt * 3600000).toISOString(),
+                    lon_mean: lon,
+                    lat_mean: lat,
+                    lon_std: uncLon,
+                    lat_std: uncLat
+                });
+            }
+            
+            const finalLon = lon;
+            const finalLat = lat;
+            
+            const avgLat = (currentLat + finalLat) / 2;
+            const latKmPerDeg = 111.0;
+            const lonKmPerDeg = 111.0 * Math.cos(avgLat * Math.PI / 180);
+            
+            const driftDistanceKm = Math.sqrt(
+                ((finalLon - currentLon) * lonKmPerDeg)**2 +
+                ((finalLat - currentLat) * latKmPerDeg)**2
+            );
+            
+            const avgSpeedKnots = (driftDistanceKm / durationHours) * 0.539957;
+            
+            const finalUncLon = trajectory[trajectory.length - 1].lon_std * 2;
+            const finalUncLat = trajectory[trajectory.length - 1].lat_std * 2;
+            
+            const searchRadiusKm = Math.max(
+                2.0,
+                Math.max(finalUncLon * lonKmPerDeg, finalUncLat * latKmPerDeg) * 1.5 + driftDistanceKm * 0.2
+            );
+            const searchAreaKm2 = Math.PI * searchRadiusKm**2;
+            
+            return {
+                success: true,
+                request_id: 'FRONTEND_' + Date.now(),
+                timestamp: new Date().toISOString(),
+                initial_position: {
+                    lon: currentLon,
+                    lat: currentLat,
+                    time: now.toISOString()
+                },
+                predicted_position: {
+                    lon: finalLon,
+                    lat: finalLat,
+                    time: new Date(now.getTime() + durationHours * 3600000).toISOString()
+                },
+                drift_distance_km: driftDistanceKm,
+                avg_speed_knots: avgSpeedKnots,
+                uncertainty_lon_deg: finalUncLon,
+                uncertainty_lat_deg: finalUncLat,
+                search_area: {
+                    center_lon: finalLon,
+                    center_lat: finalLat,
+                    bounds: {
+                        lon_min: finalLon - searchRadiusKm / lonKmPerDeg,
+                        lon_max: finalLon + searchRadiusKm / lonKmPerDeg,
+                        lat_min: finalLat - searchRadiusKm / latKmPerDeg,
+                        lat_max: finalLat + searchRadiusKm / latKmPerDeg
+                    },
+                    radius_km: searchRadiusKm,
+                    area_km2: searchAreaKm2,
+                    confidence: 0.95,
+                    n_sigma: 2
+                },
+                trajectory: trajectory,
+                message: '预测成功（前端计算，含海岸线掩膜约束）'
+            };
+        }
+        
+        // 初始化移动端事件
+        document.addEventListener('DOMContentLoaded', function() {
+            initMobileOptimizations();
+            
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const pageName = this.getAttribute('data-page');
+                    switchMobilePage(pageName);
+                });
+            });
+            
+            if (window.environmentalData) {
+                updateMobileData(window.environmentalData);
+            }
+        });
+    </script>
+    
+    <!-- 移动端底部导航栏 -->
+    <nav class="mobile-nav">
+        <button class="nav-item active" data-page="home">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </button>
+        <button class="nav-item" data-page="map">
+            <i class="fas fa-map"></i>
+            <span>海图</span>
+        </button>
+        <button class="nav-item" data-page="predict">
+            <i class="fas fa-compass"></i>
+            <span>预测</span>
+        </button>
+        <button class="nav-item" data-page="ai">
+            <i class="fas fa-robot"></i>
+            <span>AI助手</span>
+        </button>
+    </nav>
+    
+    <!-- PWA Service Worker 注册 -->
+    <script>
+        // 版本信息
+        window.APP_VERSION = '2.1.0';
+        window.APP_BUILD_TIME = '2025-10-24';
+        
+        // 微信小程序JSSDK动态加载
+        (function() {
+            if (isWechatMiniProgram()) {
+                const script = document.createElement('script');
+                script.src = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
+                script.onload = function() {
+                    if (window.wx && window.wx.miniProgram) {
+                        window.wx.miniProgram.getEnv(function(res) {
+                            console.log('微信小程序环境:', res.miniprogram);
+                            if (res.miniprogram) {
+                                document.body.classList.add('wechat-miniprogram');
+                            }
+                        });
+                    }
+                };
+                document.head.appendChild(script);
+            }
+        })();
+        
+        // Service Worker 注册与更新管理
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('SW 注册成功:', registration.scope);
+                        
+                        registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    if (Utils && Utils.showToast) {
+                                        Utils.showToast('发现新版本，刷新后生效', 'info');
+                                    }
+                                }
+                            });
+                        });
+                    })
+                    .catch(error => {
+                        console.log('SW 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

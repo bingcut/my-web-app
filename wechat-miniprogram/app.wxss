@@ -1,0 +1,149 @@
+page {
+  background: linear-gradient(180deg, #0a1628 0%, #1e3c72 100%);
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.container {
+  padding: 20rpx;
+  color: #e0e7ff;
+}
+
+.title {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: #00d4ff;
+  text-align: center;
+  margin-bottom: 30rpx;
+}
+
+.subtitle {
+  font-size: 28rpx;
+  color: #8ba3c7;
+  text-align: center;
+  margin-bottom: 40rpx;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  border: 1px solid rgba(0, 212, 255, 0.2);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+  color: #0a1628;
+  border: none;
+  border-radius: 50rpx;
+  padding: 24rpx 48rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+  text-align: center;
+  margin: 20rpx 0;
+}
+
+.btn-secondary {
+  background: rgba(0, 212, 255, 0.1);
+  color: #00d4ff;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 50rpx;
+  padding: 24rpx 48rpx;
+  font-size: 32rpx;
+  text-align: center;
+  margin: 20rpx 0;
+}
+
+.input-group {
+  margin-bottom: 20rpx;
+}
+
+.input-label {
+  font-size: 28rpx;
+  color: #8ba3c7;
+  margin-bottom: 10rpx;
+}
+
+.input-field {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 12rpx;
+  padding: 20rpx;
+  color: #fff;
+  font-size: 30rpx;
+}
+
+.status-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #00ff88;
+  animation: pulse 2s infinite;
+}
+
+.status-dot.offline {
+  background: #ff6b6b;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60rpx;
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #8ba3c7;
+  margin-top: 20rpx;
+}
+
+.flex-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.gap-10 {
+  gap: 10rpx;
+}
+
+.gap-20 {
+  gap: 20rpx;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-primary {
+  color: #00d4ff;
+}
+
+.text-success {
+  color: #00ff88;
+}
+
+.text-warning {
+  color: #ffa500;
+}
+
+.text-danger {
+  color: #ff6b6b;
+}
